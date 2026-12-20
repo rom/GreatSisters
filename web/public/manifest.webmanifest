@@ -1,0 +1,10 @@
+{
+  "name": "GreatSisters",
+  "short_name": "GreatSisters",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b0f33",
+  "theme_color": "#1b0f33",
+  "icons": [{ "src": "img/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

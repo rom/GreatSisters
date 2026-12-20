@@ -1,0 +1,48 @@
+# docker compose up -d --build
+# Then open http://localhost:8080/. For public hosting put a TLS reverse proxy
+# in front (deploy/nginx/greatsisters.conf) and set GREATSISTERS_TRUST_PROXY
+# plus GREATSISTERS_TRUSTED_PROXIES, or mount certificates (see below).
+name: greatsisters
+
+services:
+  greatsisters:
+    build:
+      context: .
+      args:
+        VERSION: compose
+    image: greatsisters:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"              # "127.0.0.1:8080:8080" when a proxy on this host fronts it
+    environment:
+      GREATSISTERS_LOG_FORMAT: json
+      # GREATSISTERS_DEFAULT_LANGUAGE: sv
+      # GREATSISTERS_TRUST_PROXY: "true"
+      # GREATSISTERS_TRUSTED_PROXIES: "172.16.0.0/12"
+      # TLS directly in the container (certificates mounted read-only below):
+      # GREATSISTERS_TLS_CERT: /tls/fullchain.pem
+      # GREATSISTERS_TLS_KEY: /tls/privkey.pem
+    volumes:
+      - greatsisters-data:/data  # highscores.json
+      # - ./tls:/tls:ro
+    # --- hardening -------------------------------------------------------------
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+    pids_limit: 256
+    mem_limit: 256m
+    cpus: 2
+    ulimits:
+      nofile: { soft: 4096, hard: 4096 }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/greatsisters", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  greatsisters-data:

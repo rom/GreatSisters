@@ -1,0 +1,69 @@
+# AppArmor profile for the GreatSisters game server (Debian/Ubuntu/SUSE).
+# Install:  sudo install -m 0644 deploy/apparmor/usr.local.bin.greatsisters /etc/apparmor.d/
+#           sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.greatsisters
+# Check:    sudo aa-status | grep greatsisters
+# Debug:    journalctl -k | grep 'apparmor="DENIED"'   (or set flags=(complain))
+#
+# The server may listen on TCP, read its configuration, certificates and
+# (optional) ACME webroot, and read/write its state directory. It cannot
+# execute anything, ptrace, mount or reach other files.
+abi <abi/3.0>,
+include <tunables/global>
+
+profile greatsisters /usr/local/bin/greatsisters flags=(enforce) {
+  include <abstractions/base>
+
+  # only needed while binding a port below 1024; dropped right after
+  capability net_bind_service,
+  capability setpcap,
+
+  network inet stream,
+  network inet6 stream,
+  network unix dgram,
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=greatsisters,
+
+  /usr/local/bin/greatsisters mr,
+
+  # configuration and TLS (renewed certificates are replaced in place)
+  /etc/greatsisters/ r,
+  /etc/greatsisters/** r,
+  /etc/letsencrypt/live/ r,
+  /etc/letsencrypt/live/** r,
+  /etc/letsencrypt/archive/ r,
+  /etc/letsencrypt/archive/** r,
+  # front-end served from disk (-static)
+  /usr/local/share/greatsisters/web/ r,
+  /usr/local/share/greatsisters/web/** r,
+  /var/www/greatsisters-acme/ r,
+  /var/www/greatsisters-acme/** r,
+
+  # state: highscores.json and its temporary files (atomic rename)
+  owner /var/lib/greatsisters/ rw,
+  owner /var/lib/greatsisters/** rwk,
+  owner /var/lib/private/greatsisters/ rw,
+  owner /var/lib/private/greatsisters/** rwk,
+
+  # Go runtime and standard library
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/mime.types r,
+  /etc/apache2/mime.types r,
+  /etc/apache/mime.types r,
+  /etc/httpd/conf/mime.types r,
+  /dev/null rw,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  owner @{PROC}/@{pid}/** r,
+
+  deny /bin/** x,
+  deny /usr/bin/** x,
+  deny /usr/sbin/** x,
+  deny @{HOME}/** rwx,
+  deny ptrace,
+  deny mount,
+  deny /proc/sys/kernel/** w,
+
+  # Site-specific additions (e.g. a different data or static directory):
+  include if exists <local/usr.local.bin.greatsisters>
+}

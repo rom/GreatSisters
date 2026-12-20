@@ -1,0 +1,14 @@
+# Reloads GreatSisters when its TLS certificate changes (e.g. after a Let's
+# Encrypt renewal or scripts/gen-selfsigned.sh). The server re-reads the
+# certificate on SIGHUP without dropping connections.
+# Enable with:  systemctl enable --now greatsisters-certs-reload.path
+[Unit]
+Description=Watch the GreatSisters TLS certificate for changes
+
+[Path]
+PathChanged=/etc/greatsisters/tls/fullchain.pem
+PathChanged=/etc/greatsisters/tls/privkey.pem
+Unit=greatsisters-certs-reload.service
+
+[Install]
+WantedBy=multi-user.target

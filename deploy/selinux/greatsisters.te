@@ -1,0 +1,109 @@
+# SELinux policy module for the GreatSisters game server.
+# Build & install: sudo deploy/selinux/build.sh [PORT...]   (needs selinux-policy-devel)
+#
+# The server runs in its own domain, greatsisters_t, entered from init
+# (systemd) when it executes /usr/local/bin/greatsisters. It may:
+#   * bind its own TCP port(s) (greatsisters_port_t, plus http_port_t for 80/443)
+#     and accept connections; it may NOT connect anywhere;
+#   * read its configuration and TLS files (greatsisters_etc_t, greatsisters_cert_t);
+#   * create, write, rename and delete files in its state directory
+#     (greatsisters_var_lib_t: /var/lib/greatsisters, highscores.json);
+#   * read the ACME webroot (greatsisters_acme_t) when used;
+# and nothing else: no execution of other programs, no access to home
+# directories, other services' data or the network outside its listener.
+policy_module(greatsisters, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type greatsisters_t;
+type greatsisters_exec_t;
+init_daemon_domain(greatsisters_t, greatsisters_exec_t)
+
+type greatsisters_etc_t;
+files_config_file(greatsisters_etc_t)
+
+type greatsisters_cert_t;
+files_type(greatsisters_cert_t)
+
+type greatsisters_var_lib_t;
+files_type(greatsisters_var_lib_t)
+
+type greatsisters_acme_t;
+files_type(greatsisters_acme_t)
+
+# Label the game port(s):  semanage port -a -t greatsisters_port_t -p tcp 8080
+type greatsisters_port_t;
+corenet_port(greatsisters_port_t)
+
+type greatsisters_unit_file_t;
+systemd_unit_file(greatsisters_unit_file_t)
+
+########################################
+# Local policy
+########################################
+
+# process: signals to itself (Go runtime preemption), its own limits;
+# capabilities only for binding ports < 1024 (dropped right after binding)
+allow greatsisters_t self:process { signal_perms getsched setrlimit getcap setcap };
+allow greatsisters_t self:capability { net_bind_service setpcap };
+dontaudit greatsisters_t self:capability { dac_override dac_read_search sys_resource };
+allow greatsisters_t self:fifo_file rw_fifo_file_perms;
+allow greatsisters_t self:unix_dgram_socket create_socket_perms;
+# map its own (static) binary
+allow greatsisters_t greatsisters_exec_t:file { map read getattr open execute };
+
+# network: listen and accept only
+allow greatsisters_t self:tcp_socket { create_stream_socket_perms };
+corenet_tcp_bind_generic_node(greatsisters_t)
+allow greatsisters_t greatsisters_port_t:tcp_socket name_bind;
+corenet_tcp_bind_http_port(greatsisters_t)
+corenet_sendrecv_all_client_packets(greatsisters_t)
+
+# configuration, certificates, ACME challenges: read only
+read_files_pattern(greatsisters_t, greatsisters_etc_t, greatsisters_etc_t)
+list_dirs_pattern(greatsisters_t, greatsisters_etc_t, greatsisters_etc_t)
+read_files_pattern(greatsisters_t, greatsisters_cert_t, greatsisters_cert_t)
+read_lnk_files_pattern(greatsisters_t, greatsisters_cert_t, greatsisters_cert_t)
+list_dirs_pattern(greatsisters_t, greatsisters_cert_t, greatsisters_cert_t)
+read_files_pattern(greatsisters_t, greatsisters_acme_t, greatsisters_acme_t)
+list_dirs_pattern(greatsisters_t, greatsisters_acme_t, greatsisters_acme_t)
+
+# state: highscores.json and its temporary files (atomic rename)
+manage_files_pattern(greatsisters_t, greatsisters_var_lib_t, greatsisters_var_lib_t)
+manage_dirs_pattern(greatsisters_t, greatsisters_var_lib_t, greatsisters_var_lib_t)
+files_var_lib_filetrans(greatsisters_t, greatsisters_var_lib_t, { dir file })
+files_search_var_lib(greatsisters_t)
+
+# what the Go runtime and standard library read
+kernel_read_system_state(greatsisters_t)
+kernel_read_kernel_sysctls(greatsisters_t)
+kernel_read_net_sysctls(greatsisters_t)
+dev_read_sysfs(greatsisters_t)
+dev_read_urand(greatsisters_t)
+dev_rw_null(greatsisters_t)
+files_read_etc_files(greatsisters_t)
+files_search_etc(greatsisters_t)
+miscfiles_read_localization(greatsisters_t)
+fs_getattr_all_fs(greatsisters_t)
+logging_send_syslog_msg(greatsisters_t)
+
+optional_policy(`
+	# certificates used in place from /etc/letsencrypt or /etc/pki
+	miscfiles_read_generic_certs(greatsisters_t)
+')
+
+# Let's Encrypt certificates kept under /etc/letsencrypt (cert_t)
+optional_policy(`
+	gen_require(`
+		type cert_t;
+	')
+	read_files_pattern(greatsisters_t, cert_t, cert_t)
+	read_lnk_files_pattern(greatsisters_t, cert_t, cert_t)
+	list_dirs_pattern(greatsisters_t, cert_t, cert_t)
+')
+
+# Deliberately absent: execute permissions on anything but the binary
+# (no shell, no helpers), name_connect on any port (no outbound
+# connections), access to user_home_t, other daemons' data or /tmp.

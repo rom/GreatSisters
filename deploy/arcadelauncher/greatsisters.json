@@ -1,0 +1,145 @@
+{
+  "id": "greatsisters",
+  "title": "GreatSisters",
+  "tagline": "Two sisters, one dream, a giant diamond",
+  "description": "A side-scrolling platform adventure through a dream world. Lova and Maja must find the giant diamond to wake up at home: run, jump and stomp through 40 levels in eight worlds, with a boss at the end of every world. A fire wheel turns your hair punk so you can headbutt bricks apart, and dream balls, homing shots, clocks, lightning and water drops help you on the way. Two players play together, one sister each. Three variants (Dream journey, Time attack, One life), six difficulties from Super Easy to Insane, and XP, stamina and strength that grow with every level won.",
+  "genre": "Platformer",
+  "released": "2026-12-20",
+  "color": "#7a5cff",
+  "cover": "greatsisters.jpg",
+  "players": "1-2",
+  "tags": [
+    "platformer",
+    "2-player co-op",
+    "40 levels",
+    "bosses",
+    "3 variants",
+    "6 difficulties",
+    "gamepad"
+  ],
+  "command": "greatsisters",
+  "args": [
+    "-addr",
+    "{address}",
+    "-port",
+    "{port}",
+    "-data-dir",
+    "{data}",
+    "-trust-proxy=true"
+  ],
+  "healthPath": "/api/health",
+  "nativeGamepad": true,
+  "highScores": {
+    "paths": [
+      "/api/highscores?variant=all&difficulty=all"
+    ],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "variant",
+    "submitPath": "/api/highscores"
+  },
+  "controls": [
+    {
+      "keys": "Left / Right",
+      "action": "Run (player 2: A / D)"
+    },
+    {
+      "keys": "Up / Space",
+      "action": "Jump, hold for higher (player 2: W / G)"
+    },
+    {
+      "keys": "X / Right Ctrl",
+      "action": "Throw a dream ball when punk (player 2: E / Left Shift)"
+    },
+    {
+      "keys": "Down",
+      "action": "Crouch; Down + Jump drops through thin platforms"
+    },
+    {
+      "keys": "P / Esc",
+      "action": "Pause"
+    },
+    {
+      "keys": "M",
+      "action": "Mute"
+    },
+    {
+      "keys": "F",
+      "action": "Fullscreen"
+    },
+    {
+      "keys": "H",
+      "action": "Help"
+    }
+  ],
+  "keys": {
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "a": "Space",
+    "b": "KeyX",
+    "start": "Enter",
+    "select": "Escape"
+  },
+  "source": {
+    "repo": "https://github.com/rom/GreatSisters",
+    "build": "make build",
+    "install": [
+      "bin/greatsisters:greatsisters"
+    ]
+  },
+  "translations": {
+    "sv": {
+      "tagline": "Två systrar, en dröm, en jättediamant",
+      "description": "Ett sidscrollande plattformsäventyr genom en drömvärld. Lova och Maja måste hitta jättediamanten för att vakna upp hemma: spring, hoppa och stampa genom 40 nivåer i åtta världar, med en boss i slutet av varje värld. Ett eldhjul gör håret punkigt så att du kan skalla sönder tegel, och drömbollar, målsökande skott, klockor, blixtar och vattendroppar hjälper dig på vägen. Två spelare spelar tillsammans, en syster var. Tre varianter (Drömresan, Tidsjakt, Ett liv), sex svårighetsgrader från Superlätt till Galen, och XP, uthållighet och styrka som växer för varje vunnen nivå.",
+      "genre": "Plattformsspel",
+      "players": "1-2",
+      "tags": [
+        "plattformsspel",
+        "2 spelare tillsammans",
+        "40 nivåer",
+        "bossar",
+        "3 varianter",
+        "6 svårighetsgrader",
+        "handkontroll"
+      ],
+      "controls": [
+        {
+          "keys": "Vänster / Höger",
+          "action": "Spring (spelare 2: A / D)"
+        },
+        {
+          "keys": "Upp / Mellanslag",
+          "action": "Hoppa, håll in för högre (spelare 2: W / G)"
+        },
+        {
+          "keys": "X / Höger Ctrl",
+          "action": "Kasta en drömboll som punkare (spelare 2: E / Vänster Shift)"
+        },
+        {
+          "keys": "Ned",
+          "action": "Huka; Ned + Hopp faller genom tunna plattformar"
+        },
+        {
+          "keys": "P / Esc",
+          "action": "Paus"
+        },
+        {
+          "keys": "M",
+          "action": "Ljud av/på"
+        },
+        {
+          "keys": "F",
+          "action": "Helskärm"
+        },
+        {
+          "keys": "H",
+          "action": "Hjälp"
+        }
+      ]
+    }
+  }
+}

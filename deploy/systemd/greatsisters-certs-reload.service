@@ -1,0 +1,10 @@
+# Started by greatsisters-certs-reload.path; sends SIGHUP via ExecReload.
+[Unit]
+Description=Reload the GreatSisters TLS certificate
+After=greatsisters.service
+
+[Service]
+Type=oneshot
+# Wait for both files of a renewal to be in place.
+ExecStartPre=/bin/sleep 2
+ExecStart=/bin/systemctl try-reload-or-restart greatsisters.service

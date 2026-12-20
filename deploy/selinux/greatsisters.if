@@ -1,0 +1,49 @@
+## <summary>GreatSisters browser game server.</summary>
+
+########################################
+## <summary>
+##	Read the GreatSisters configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`greatsisters_read_config',`
+	gen_require(`
+		type greatsisters_etc_t;
+	')
+	files_search_etc($1)
+	read_files_pattern($1, greatsisters_etc_t, greatsisters_etc_t)
+')
+
+########################################
+## <summary>
+##	Install renewed TLS certificates for GreatSisters
+##	(e.g. from a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`greatsisters_manage_certs',`
+	gen_require(`
+		type greatsisters_cert_t;
+	')
+	manage_files_pattern($1, greatsisters_cert_t, greatsisters_cert_t)
+')
+
+########################################
+## <summary>
+##	Read the GreatSisters high scores (backups, monitoring).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`greatsisters_read_state',`
+	gen_require(`
+		type greatsisters_var_lib_t;
+	')
+	files_search_var_lib($1)
+	read_files_pattern($1, greatsisters_var_lib_t, greatsisters_var_lib_t)
+')

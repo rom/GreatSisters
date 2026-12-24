@@ -66,6 +66,7 @@ test-web: ## Syntax-check every JavaScript file as an ES module (needs node)
 	@set -e; for f in $$(find web/public -name '*.js'); do \
 	  node --input-type=module --check < $$f || { echo "in $$f"; exit 1; }; \
 	done; echo "JavaScript syntax OK"
+	@node web/i18n_test.mjs
 
 lint: ## go vet, gofmt check and shellcheck (if installed)
 	$(GO) vet ./...

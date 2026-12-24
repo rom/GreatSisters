@@ -53,7 +53,7 @@ and it fits straight into
 - **Music and sound:** every level has its own synthesized tune in the style
   of its world, plus boss, title, film and ending themes and dozens of
   sound effects, all generated in the browser.
-- **English and Swedish:** a flag click in the top bar or in Settings.
+- **English and Swedish:** a flag click in the top right corner or in Settings.
 - **Top 10** per variant and difficulty, kept by the server.
 - **Demo mode:** a computer pilot plays after the title screen has been idle
   for a while, or on request.

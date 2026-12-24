@@ -85,17 +85,21 @@ function show(name, ...children) {
   ui.hidden = !children.length;
   // Menus over a running level dim and blur the scene (and its HUD) behind them.
   ui.classList.toggle('over-game', app.mode === 'game' && name !== 'game');
-  const first = ui.querySelector('[autofocus], .menu button:not([disabled]), button:not([disabled])');
+  const first = ui.querySelector('[autofocus], .menu button:not([disabled])') || ui.querySelector('.panel button:not([disabled])') || ui.querySelector('button:not([disabled])');
   if (first && !('ontouchstart' in window)) first.focus({ preventScroll: true });
   updateTouch();
 }
 
-function langBar() {
-  const bar = el('div', { class: 'langbar', role: 'group', 'aria-label': t('menu.language') });
+/** The language flags; `corner` puts them in the top right corner of the screen. */
+function langBar(corner = false) {
+  const bar = el('div', {
+    class: corner ? 'langbar lang-corner' : 'langbar', role: 'radiogroup', 'aria-label': 'Language · Språk',
+    onmousedown: (e) => e.preventDefault(), // keep the focus where it is
+  });
   for (const L of LANGUAGES) {
     const b = el('button', {
-      class: 'flagbtn' + (settings.lang === L.id ? ' active' : ''), title: L.name, 'aria-label': L.name,
-      'aria-pressed': String(settings.lang === L.id),
+      class: 'flagbtn', type: 'button', role: 'radio', lang: L.id, title: L.name, 'aria-label': L.name,
+      'aria-checked': String(settings.lang === L.id),
       onclick: () => {
         markLangChosen();
         setLang(L.id);
@@ -103,7 +107,7 @@ function langBar() {
         audio.sfx('select');
       },
     });
-    b.append(flag(L.id), el('span', { class: 'flagname', text: L.id.toUpperCase() }));
+    b.append(flag(L.id));
     bar.append(b);
   }
   return bar;
@@ -111,12 +115,12 @@ function langBar() {
 
 function topBar(extra = []) {
   return el('div', { class: 'topbar' },
-    langBar(),
+    langBar(true),
     el('div', { class: 'topbar-right' },
       ...extra,
       el('button', { class: 'iconbtn', title: t('menu.help'), 'aria-label': t('menu.help'), onclick: () => openHelp(), text: '?' }),
       el('button', { class: 'iconbtn', title: t('menu.settings'), 'aria-label': t('menu.settings'), onclick: () => openSettings(), text: '⚙' }),
-      el('button', { class: 'iconbtn', title: 'Fullscreen', 'aria-label': 'Fullscreen', onclick: toggleFullscreen, text: '⛶' }),
+      el('button', { class: 'iconbtn', title: t('menu.fullscreen'), 'aria-label': t('menu.fullscreen'), onclick: toggleFullscreen, text: '⛶' }),
       el('button', { class: 'iconbtn', title: t('settings.mute'), 'aria-label': t('settings.mute'), onclick: toggleMute, text: settings.muted ? '🔇' : '🔊' }),
     ));
 }
@@ -178,9 +182,9 @@ function titleScreen() {
 
 // ---- setup -------------------------------------------------------------------
 
-function setupScreen(players) {
+function setupScreen(players, keep) {
   pushBack(titleScreen);
-  const choice = { sister: settings.sister, difficulty: settings.difficulty, variant: settings.variant, level: 1 };
+  const choice = keep || { sister: settings.sister, difficulty: settings.difficulty, variant: settings.variant, level: 1 };
   const maxLevel = server.unlockAllLevels ? LEVEL_COUNT : Math.max(1, progress.unlocked);
   const portraitRow = el('div', { class: 'sisters' });
   const drawCards = () => {
@@ -213,7 +217,11 @@ function setupScreen(players) {
     const locked = i > maxLevel;
     levels.push([String(i), `${worldOf(i) + 1}-${((i - 1) % 5) + 1} ${t('level.' + i)}${isBossLevel(i) ? ' ★' : ''}${locked ? ' (' + t('menu.locked') + ')' : ''}`, locked]);
   }
-  const lvlSel = selectOf(levels, '1', (v) => (choice.level = Number(v)));
+  const lvlSel = selectOf(levels, String(choice.level), (v) => (choice.level = Number(v)));
+  app.relang = () => {
+    backStack.pop();
+    setupScreen(players, choice);
+  };
   show('setup',
     topBar(),
     el('div', { class: 'panel wide' },
@@ -326,7 +334,6 @@ function gameEvent(name, data) {
 function levelCleared(sum) {
   const run = app.run;
   run.playMs += sum.time * 1000;
-  const lines = [];
   const xpGain = Math.round(100 + sum.levelScore / 40 + sum.shards * 60);
   const before = run.players.map((p) => xpLevel(p.stats.xp));
   run.players = sum.players.map((p, i) => {
@@ -350,7 +357,7 @@ function levelCleared(sum) {
   saveRun();
   audio.playSong('title', 11);
   const stat = (k, v, plus) => el('div', { class: 'stat' }, el('span', { text: t(k) }), el('b', { text: String(v) }), plus ? el('em', { text: plus }) : null);
-  const cards = run.players.map((p, i) => {
+  const makeCards = () => run.players.map((p, i) => {
     const lv = xpLevel(p.stats.xp);
     const c = el('canvas', { width: 120, height: 120, class: 'mini', 'aria-hidden': 'true' });
     const g2 = c.getContext('2d');
@@ -362,21 +369,27 @@ function levelCleared(sum) {
       stat('clear.strength', p.stats.strength, '+1'),
       stat('hs.score', p.score));
   });
-  if (sum.boss) lines.push(el('p', { class: 'keymsg', text: '🗝 ' + t('clear.key', { n: progress.keys.length }) }));
-  show('clear',
-    el('div', { class: 'panel' },
-      el('h2', { text: t('clear.title', { level: sum.level }) }),
-      ...lines,
-      el('div', { class: 'stats' },
-        stat('clear.score', sum.levelScore),
-        stat('game.timeBonus', sum.timeBonus),
-        stat('clear.gems', sum.gems),
-        stat('clear.shards', `${sum.shards}/${sum.shardTotal}`)),
-      el('div', { class: 'cards' }, ...cards),
-      el('div', { class: 'row' },
-        btn(t('menu.quitToTitle'), titleScreen, { class: 'secondary' }),
-        btn(t('clear.next') + ' → ' + t('level.' + run.level), () => startLevel(), { class: 'primary', autofocus: true })),
-    ));
+  const draw = () => {
+    const lines = [];
+    if (sum.boss) lines.push(el('p', { class: 'keymsg', text: '🗝 ' + t('clear.key', { n: progress.keys.length }) }));
+    show('clear',
+      langBar(true),
+      el('div', { class: 'panel' },
+        el('h2', { text: t('clear.title', { level: sum.level }) }),
+        ...lines,
+        el('div', { class: 'stats' },
+          stat('clear.score', sum.levelScore),
+          stat('game.timeBonus', sum.timeBonus),
+          stat('clear.gems', sum.gems),
+          stat('clear.shards', `${sum.shards}/${sum.shardTotal}`)),
+        el('div', { class: 'cards' }, ...makeCards()),
+        el('div', { class: 'row' },
+          btn(t('menu.quitToTitle'), titleScreen, { class: 'secondary' }),
+          btn(t('clear.next') + ' → ' + t('level.' + run.level), () => startLevel(), { class: 'primary', autofocus: true })),
+      ));
+  };
+  app.relang = draw;
+  draw();
   audio.sfx('xp');
 }
 
@@ -398,10 +411,15 @@ async function finalScreen(won) {
   app.game = null;
   audio.playSong(won ? 'ending' : 'intro', 5);
   const status = el('p', { class: 'hint', role: 'status' });
+  let say = () => ''; // the status line, in the current language
+  const tell = (fn) => {
+    say = fn;
+    status.textContent = fn();
+  };
   const nameIn = el('input', { type: 'text', maxlength: 16, value: settings.name || '', 'aria-label': t('hs.name'), autocomplete: 'nickname', spellcheck: 'false' });
-  const form = el('form', { class: 'nameform', hidden: true },
-    el('label', {}, t('over.enterName'), nameIn),
-    el('button', { type: 'submit', class: 'primary', text: t('over.save') }));
+  const nameLabel = el('span');
+  const saveBtn = el('button', { type: 'submit', class: 'primary' });
+  const form = el('form', { class: 'nameform', hidden: true }, el('label', {}, nameLabel, nameIn), saveBtn);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = nameIn.value.trim();
@@ -414,24 +432,33 @@ async function finalScreen(won) {
         hero: run.players.length > 1 ? 'both' : run.players[0].sister, durationMs: Math.round(run.playMs),
         gems: run.players.reduce((a, p) => a + p.gems, 0),
       });
-      status.textContent = t('over.saved', { rank: res.rank || '?' });
+      tell(() => t('over.saved', { rank: res.rank || '?' }));
       form.hidden = true;
       audio.sfx('oneup');
     } catch (err) {
-      status.textContent = t('over.notSaved', { err: err.message });
+      tell(() => t('over.notSaved', { err: err.key ? t(err.key) : err.message }));
     }
   });
-  show('over',
-    el('div', { class: 'panel' },
-      el('h2', { class: won ? 'won' : '', text: won ? t('won.title') : t('over.title') }),
-      won ? el('p', { text: t('won.text') }) : null,
-      el('p', { class: 'big', text: t('over.score', { score: best }) }),
-      el('p', { text: t('over.reached', { level: run.level }) + ' · ' + t('diff.' + run.difficulty) + ' · ' + t('variant.' + run.variant) }),
-      form, status,
-      el('div', { class: 'row' },
-        btn(t('over.title2'), titleScreen, { class: 'secondary' }),
-        btn(t('over.again'), () => setupScreen(run.players.length), { class: 'primary' })),
-    ));
+  const draw = () => {
+    nameLabel.textContent = t('over.enterName');
+    nameIn.setAttribute('aria-label', t('hs.name'));
+    saveBtn.textContent = t('over.save');
+    status.textContent = say();
+    show('over',
+      langBar(true),
+      el('div', { class: 'panel' },
+        el('h2', { class: won ? 'won' : '', text: won ? t('won.title') : t('over.title') }),
+        won ? el('p', { text: t('won.text') }) : null,
+        el('p', { class: 'big', text: t('over.score', { score: best }) }),
+        el('p', { text: t('over.reached', { level: run.level }) + ' · ' + t('diff.' + run.difficulty) + ' · ' + t('variant.' + run.variant) }),
+        form, status,
+        el('div', { class: 'row' },
+          btn(t('over.title2'), titleScreen, { class: 'secondary' }),
+          btn(t('over.again'), () => setupScreen(run.players.length), { class: 'primary' })),
+      ));
+  };
+  app.relang = draw;
+  draw();
   if (run.continued || best <= 0) return;
   try {
     const list = await getScores(run.variant, run.difficulty);
@@ -441,7 +468,7 @@ async function finalScreen(won) {
       nameIn.focus();
     }
   } catch {
-    status.textContent = t('hs.offline');
+    tell(() => t('hs.offline'));
   }
 }
 
@@ -1101,10 +1128,7 @@ async function boot() {
       backStack.pop();
       openHighscores();
     } else if (s === 'pause') pauseGame(true);
-    else if (s === 'setup') {
-      backStack.pop();
-      setupScreen(1);
-    }
+    else if (s === 'setup' || s === 'clear' || s === 'over') app.relang();
   });
   // Unlock audio on the first gesture and start the title music.
   const unlock = () => {

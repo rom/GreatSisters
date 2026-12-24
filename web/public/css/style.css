@@ -66,15 +66,19 @@ button { cursor: pointer; }
   position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
   padding: calc(var(--u) * 0.5) calc(var(--u) * 0.8); padding-top: max(calc(var(--u) * 0.5), env(safe-area-inset-top)); z-index: 20;
 }
-.topbar-right { display: flex; gap: calc(var(--u) * 0.4); }
-.langbar { display: flex; gap: calc(var(--u) * 0.4); }
-.flagbtn {
-  display: flex; align-items: center; gap: 0.35em; padding: 0.25em 0.55em 0.25em 0.3em; border-radius: 999px;
-  border: 2px solid transparent; background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 0.8em; font-weight: bold;
+.topbar-right { margin-left: auto; margin-right: calc(88px + env(safe-area-inset-right)); display: flex; gap: calc(var(--u) * 0.4); }
+.langbar { display: flex; gap: 6px; }
+/* The language flags: the outermost thing in the top right corner. */
+.lang-corner {
+  position: fixed; z-index: 30; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
 }
-.flagbtn.active { border-color: var(--accent2); background: rgba(0, 0, 0, 0.55); }
-.flagbtn:hover { transform: translateY(-1px); }
-.flag { width: 2em; height: 1.34em; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); display: block; }
+.flagbtn {
+  width: 32px; height: 32px; padding: 0; border: none; border-radius: 4px; background: none; display: grid; place-items: center; opacity: 0.55;
+}
+.flagbtn:hover, .flagbtn:focus-visible, .flagbtn[aria-checked='true'] { opacity: 1; }
+.flagbtn[aria-checked='true'] .flag { outline: 2px solid #fff; }
+:root[data-theme='pastel'] .panel .flagbtn[aria-checked='true'] .flag { outline-color: var(--accent); }
+.flag { width: 28px; height: 20px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); display: block; }
 .iconbtn {
   width: 2.2em; height: 2.2em; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(0, 0, 0, 0.35);
   color: #fff; font-weight: bold; font-size: 0.9em; display: grid; place-items: center; padding: 0;

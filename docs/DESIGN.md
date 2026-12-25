@@ -345,9 +345,10 @@ gamepad and touch alike.
 
 All visible text, including the 40 level names, the help pages and the
 film subtitles, comes from `lang/en.js` and `lang/sv.js` through `t(key,
-params)`. Both files have the same keys. The flags in the top bar and in
-the settings switch the language instantly; the first visit uses the
-server default (`-default-language`), then the browser's choice is kept.
+params)`. Both files have the same keys. The flags in the top right
+corner and in the settings switch the language instantly and save the
+choice; until then the browser's language decides, and the server default
+(`-default-language`) counts only when it is neither English nor Swedish.
 `?lang=sv` in the URL picks a language for one visit. Adding a language is
 a matter of a new file in `lang/` and an entry in `i18n.js`.
 

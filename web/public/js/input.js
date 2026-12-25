@@ -2,6 +2,7 @@
 // two gamepads and on-screen touch controls. The game reads a snapshot per
 // player each frame: { left, right, down, jump, fire, jumpPressed, firePressed }.
 
+import { t } from './i18n.js';
 import { settings } from './settings.js';
 
 const down = new Set();
@@ -135,7 +136,7 @@ export function clearPressed() {
 export function keyName(code) {
   if (!code) return '—';
   const map = {
-    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', ControlRight: 'Ctrl R', ControlLeft: 'Ctrl L',
+    ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: t('key.space'), ControlRight: 'Ctrl R', ControlLeft: 'Ctrl L',
     ShiftLeft: 'Shift L', ShiftRight: 'Shift R', AltLeft: 'Alt L', AltRight: 'Alt R', Enter: 'Enter', Escape: 'Esc',
   };
   if (map[code]) return map[code];

@@ -255,6 +255,13 @@ export default {
   'help.launcher.t': 'Arcade launcher',
   'help.launcher': 'GreatSisters also runs inside the Arcade launcher. Hold Esc (or Select+Start) to return to the arcade; scores are shared with the arcade hall of fame.',
 
+  'err.tooMany': 'too many scores sent, try again later',
+  'err.name': 'the name can only have letters, digits, spaces, - and _',
+  'err.rejected': 'the server did not accept it',
+  'err.origin': 'the game was opened from another address',
+  'err.server': 'the server has a problem, try again later',
+  'key.space': 'Space',
+  'menu.fullscreen': 'Fullscreen',
   'err.noCanvas': 'Your browser cannot run this game (no canvas support).',
   'confirm.quit': 'Leave the current game?',
 };

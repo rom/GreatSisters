@@ -255,6 +255,13 @@ export default {
   'help.launcher.t': 'Arkadstartaren',
   'help.launcher': 'GreatSisters fungerar också i Arcade-startaren. Håll Esc (eller Select+Start) för att gå tillbaka till arkaden; poängen delas med arkadens hall of fame.',
 
+  'err.tooMany': 'för många resultat skickade, försök igen senare',
+  'err.name': 'namnet får bara ha bokstäver, siffror, mellanslag, - och _',
+  'err.rejected': 'servern godkände den inte',
+  'err.origin': 'spelet är öppnat från en annan adress',
+  'err.server': 'servern har problem, försök igen senare',
+  'key.space': 'Mellanslag',
+  'menu.fullscreen': 'Helskärm',
   'err.noCanvas': 'Din webbläsare kan inte köra spelet (inget canvas-stöd).',
   'confirm.quit': 'Lämna det pågående spelet?',
 };

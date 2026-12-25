@@ -105,7 +105,7 @@ var options = []option{
 	{Flag: "compress", Key: "http.compress", Usage: "gzip compressible static files for clients that accept it",
 		ptr: func(c *Config) any { return &c.HTTP.Compress }},
 
-	{Flag: "default-language", Key: "game.defaultLanguage", Usage: "client default language: " + strings.Join(Languages, "|"),
+	{Flag: "default-language", Key: "game.defaultLanguage", Usage: "language for browsers that prefer neither English nor Swedish: " + strings.Join(Languages, "|"),
 		ptr: func(c *Config) any { return &c.Game.DefaultLanguage }},
 	{Flag: "default-difficulty", Key: "game.defaultDifficulty", Usage: "client default difficulty: " + strings.Join(Difficulties, "|"),
 		ptr: func(c *Config) any { return &c.Game.DefaultDifficulty }},

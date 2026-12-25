@@ -72,6 +72,7 @@ func TestHealthAndConfig(t *testing.T) {
 		c.Game.LauncherURL = "https://arcade.example.com/"
 		c.Game.UnlockAllLevels = true
 		c.Game.DemoIdleSeconds = 45
+		c.Game.DefaultView = "2d"
 	})
 	w := do(h, "GET", "/api/health", "", nil)
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"status":"ok","version":"v-test"}` {
@@ -86,7 +87,7 @@ func TestHealthAndConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]any{
-		"defaultLanguage": "sv", "defaultDifficulty": "normal", "defaultVariant": "dream",
+		"defaultLanguage": "sv", "defaultDifficulty": "normal", "defaultVariant": "dream", "defaultView": "2d",
 		"demoIdleSeconds": 45.0, "launcherUrl": "https://arcade.example.com/", "version": "v-test",
 		"unlockAllLevels": true, "maxScores": 10.0,
 	}

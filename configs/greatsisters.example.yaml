@@ -69,6 +69,8 @@ game:
   defaultDifficulty: normal
   # dream (campaign) | timeAttack | oneLife
   defaultVariant: dream                # -default-variant
+  # 3d (WebGL; falls back to 2d when the browser has no WebGL) | 2d
+  defaultView: 3d                      # -default-view
   # Seconds without input on the title screen before the attract-mode demo
   # starts; 0 = never.
   demoIdleSeconds: 30                  # -demo-idle-seconds

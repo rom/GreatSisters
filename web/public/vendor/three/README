@@ -1,0 +1,3 @@
+three.js r188 (MIT, see LICENSE), from the npm package "three".
+build/: unmodified. addons/: files from examples/jsm with the bare 'three'
+import rewritten to a relative path (the CSP allows no import map).

@@ -109,11 +109,53 @@ function langBar() {
   return bar;
 }
 
+// ---------------------------------------------------------------------------
+// 3D view: three.js is loaded only when the 3D view is used.
+// ---------------------------------------------------------------------------
+
+const view3d = { r: null, loading: false, failed: false, box: '' };
+
+function want3d() {
+  return settings.view === '3d' && !view3d.failed;
+}
+
+function ensure3d() {
+  if (view3d.r || view3d.loading || view3d.failed) return;
+  view3d.loading = true;
+  import('./three3d/renderer.js').then((mod) => {
+    if (!mod.webglAvailable()) throw new Error('WebGL is not available');
+    const r = new mod.Renderer3D();
+    r.setQuality(settings.quality);
+    r.canvas.style.display = 'none';
+    canvas.before(r.canvas);
+    view3d.r = r;
+  }).catch((err) => {
+    console.warn('3D view unavailable, using 2D:', err);
+    view3d.failed = true;
+  }).finally(() => {
+    view3d.loading = false;
+  });
+}
+
+function hide3d() {
+  if (view3d.r && view3d.r.canvas.style.display !== 'none') view3d.r.canvas.style.display = 'none';
+}
+
+function toggleView() {
+  settings.view = settings.view === '3d' ? '2d' : '3d';
+  saveSettings();
+  audio.sfx('select');
+  if (want3d()) ensure3d();
+  for (const b of ui.querySelectorAll('.viewbtn')) b.textContent = settings.view === '3d' ? '3D' : '2D';
+  if (app.screen === 'settings') openSettings();
+}
+
 function topBar(extra = []) {
   return el('div', { class: 'topbar' },
     langBar(),
     el('div', { class: 'topbar-right' },
       ...extra,
+      el('button', { class: 'iconbtn viewbtn', title: t('view.toggle'), 'aria-label': t('view.toggle'), onclick: () => toggleView(), text: settings.view === '3d' ? '3D' : '2D' }),
       el('button', { class: 'iconbtn', title: t('menu.help'), 'aria-label': t('menu.help'), onclick: () => openHelp(), text: '?' }),
       el('button', { class: 'iconbtn', title: t('menu.settings'), 'aria-label': t('menu.settings'), onclick: () => openSettings(), text: '⚙' }),
       el('button', { class: 'iconbtn', title: 'Fullscreen', 'aria-label': 'Fullscreen', onclick: toggleFullscreen, text: '⛶' }),
@@ -651,10 +693,18 @@ function openSettings(tab) {
         settings.theme = v;
         save();
       })),
+      el('label', {}, t('settings.view'), selectOf(['3d', '2d'].map((v) => [v, t('view.' + v)]), settings.view, (v) => {
+        settings.view = v;
+        save();
+        if (want3d()) ensure3d();
+        for (const b of ui.querySelectorAll('.viewbtn')) b.textContent = v === '3d' ? '3D' : '2D';
+      })),
+      ...(view3d.failed ? [el('p', { class: 'note', text: t('view.unavailable') })] : []),
       el('label', {}, t('settings.quality'), selectOf(['high', 'low'].map((v) => [v, t('settings.quality.' + v)]), settings.quality, (v) => {
         settings.quality = v;
         save();
         resize();
+        if (view3d.r) view3d.r.setQuality(v);
       })),
       check('crt', t('settings.crt')),
       check('shake', t('settings.shake')),
@@ -857,6 +907,10 @@ onKey((e) => {
     else if (['Enter', 'Space', 'ArrowRight'].includes(e.code)) app.film.next();
     return true;
   }
+  if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !Object.values(settings.keys).some((pk) => Object.values(pk).some((l) => l.includes('KeyV')))) {
+    toggleView();
+    return true;
+  }
   if (app.mode === 'demo') {
     titleScreen();
     return true;
@@ -1021,7 +1075,29 @@ function frame(now) {
       const n = g.players.length;
       g.update(dt, g.players.map((p) => readPlayer(p.id, n)));
     }
-    if (app.game === g) {
+    if (app.game === g && want3d() && view3d.r) {
+      // 3D: WebGL canvas under the game rectangle, HUD on the 2D canvas above.
+      const R3 = view3d.r, d = app.dpr;
+      const box = `${r.x / d}px,${r.y / d}px,${r.w / d}px,${r.h / d}px`;
+      if (view3d.box !== box || R3.canvas.style.display === 'none') {
+        Object.assign(R3.canvas.style, { display: 'block', left: r.x / d + 'px', top: r.y / d + 'px', width: r.w / d + 'px', height: r.h / d + 'px' });
+        view3d.box = box;
+      }
+      R3.render(g, r.w / d, r.h / d, d);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#0a0418';
+      ctx.fillRect(0, 0, app.W, app.H);
+      ctx.clearRect(r.x, r.y, r.w, r.h);
+      const project = (x, y) => R3.project(x, y, r.w, r.h);
+      if (r.x === 0 && r.y === 0) g.renderOverlay(ctx, r.w, r.h, scale, project);
+      else {
+        const off = offscreen(r.w, r.h);
+        g.renderOverlay(off.getContext('2d'), r.w, r.h, scale, project);
+        ctx.drawImage(off, r.x, r.y);
+      }
+    } else if (app.game === g) {
+      if (want3d()) ensure3d();
+      hide3d();
       ctx.fillStyle = '#0a0418';
       ctx.fillRect(0, 0, app.W, app.H);
       ctx.save();
@@ -1045,7 +1121,27 @@ function frame(now) {
       }
       ctx.restore();
     }
+  } else if (want3d() && view3d.r) {
+    // 3D title backdrop behind the menus.
+    app.titleT += dt;
+    updateAnim(titleState.lova, dt, 0, 0, 1);
+    updateAnim(titleState.maja, dt, 0, 0, -1);
+    const R3 = view3d.r, d = app.dpr;
+    const box = `0,0,${app.W / d},${app.H / d}`;
+    if (view3d.box !== box || R3.canvas.style.display === 'none') {
+      Object.assign(R3.canvas.style, { display: 'block', left: '0px', top: '0px', width: app.W / d + 'px', height: app.H / d + 'px' });
+      view3d.box = box;
+    }
+    R3.renderTitle({
+      t: app.titleT, w: app.W / d, h: app.H / d, pr: d, wide: app.W / app.H > 1.2,
+      pals: [sisterPalette('lova', settings.colors.lova), sisterPalette('maja', settings.colors.maja)],
+      states: [titleState.lova, titleState.maja], punk: Math.floor(app.titleT / 6) % 2 === 1,
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, app.W, app.H);
   } else {
+    if (want3d()) ensure3d();
+    hide3d();
     drawTitle(dt);
     if (app.screen === 'title' && settings.demoIdle > 0 && performance.now() - activity() > settings.demoIdle * 1000 && app.titleT > settings.demoIdle) startDemo();
   }
@@ -1122,8 +1218,11 @@ async function boot() {
     settings.lang = ql;
     setLang(ql);
   }
+  // ?view=3d|2d picks the view for this visit.
+  if (['3d', '2d'].includes(params.get('view'))) settings.view = params.get('view');
+  if (want3d()) ensure3d();
   titleScreen();
-  // Deep links used by docs/screenshots and the tests: ?lang=sv, ?demo, ?level=N, ?screen=help|settings|highscores, ?film=intro
+  // Deep links used by docs/screenshots and the tests: ?lang=sv, ?view=2d, ?demo, ?level=N, ?screen=help|settings|highscores, ?film=intro
   if (params.has('demo')) startDemo();
   else if (params.get('film')) playFilm(params.get('film'), titleScreen);
   else if (params.get('level')) {

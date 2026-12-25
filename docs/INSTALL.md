@@ -370,7 +370,7 @@ All responses are JSON (`Cache-Control: no-store`). Errors are
 | Request | Response |
 |---------|----------|
 | `GET /api/health` | `{"status":"ok","version":"v1.0.0"}` |
-| `GET /api/config` | `{"defaultLanguage":"en","defaultDifficulty":"normal","defaultVariant":"dream","demoIdleSeconds":30,"launcherUrl":"","version":"v1.0.0","unlockAllLevels":false,"maxScores":10}` |
+| `GET /api/config` | `{"defaultLanguage":"en","defaultDifficulty":"normal","defaultVariant":"dream","defaultView":"3d","demoIdleSeconds":30,"launcherUrl":"","version":"v1.0.0","unlockAllLevels":false,"maxScores":10}` |
 | `GET /api/highscores?variant=V&difficulty=D` | `{"entries":[{"name","score","level","variant","difficulty","hero","date","durationMs"}, ...]}` — best first. Both parameters are optional; `all` or missing means any. Both `all`: the overall table. |
 | `POST /api/highscores` | body `{"name","score","level","variant","difficulty","hero","durationMs","gems"}` (≤ 4 KiB, `Content-Type: application/json`) → `{"accepted":true,"rank":3,"entries":[...]}`; `rank` is the 1-based place in the table of that variant and difficulty (0 = not in the top N), `entries` is that table |
 

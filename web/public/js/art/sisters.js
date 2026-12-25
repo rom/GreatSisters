@@ -292,7 +292,7 @@ function drawDress(ctx, p, t, sway, flare, punk) {
   }
 }
 
-function eyeOpen(st, t, expr) {
+export function eyeOpen(st, t, expr) {
   if (expr === 'sleep' || expr === 'happyClosed') return 0;
   const period = 3.3 + (st.blinkSeed % 1.5);
   const ph = (t + st.blinkSeed) % period;
@@ -735,7 +735,7 @@ function drawHairFront(ctx, p, t, sway, punk, punkFx) {
  * Pose → joint angles. Returns legs [hip, knee] for front/back, arms
  * [shoulder, elbow] for front/back, body offset and dress flare.
  */
-function pose(name, t, phase) {
+export function sisterPose(name, t, phase) {
   const s = Math.sin(phase), c = Math.cos(phase);
   switch (name) {
     case 'run':
@@ -788,7 +788,7 @@ export function drawSister(ctx, x, y, o) {
   const p = o.pal;
   const st = o.st || newAnimState();
   const t = o.t || 0;
-  const P = pose(o.pose || 'idle', t, o.phase || 0);
+  const P = sisterPose(o.pose || 'idle', t, o.phase || 0);
   const scale = o.scale || 1;
   ctx.save();
   ctx.translate(x, y);
@@ -864,7 +864,7 @@ export function drawSister(ctx, x, y, o) {
   }
 }
 
-function exprFor(poseName) {
+export function exprFor(poseName) {
   switch (poseName) {
     case 'jump': return 'open';
     case 'headbutt': return 'determined';

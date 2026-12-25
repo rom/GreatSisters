@@ -11,7 +11,7 @@ transformation**: a fire wheel turns the hair into a spiky punk crest, and
 then a headbutt breaks bricks apart.
 
 It runs in any modern browser, on phones, tablets, desktops and 4K TVs, for
-one player or two playing together. A single hardened Go binary serves it,
+one player or two playing together, in real-time **3D** or classic **2D**. A single hardened Go binary serves it,
 and it fits straight into
 [arcadelauncher](https://github.com/rom/arcadelauncher).
 
@@ -19,7 +19,8 @@ and it fits straight into
 
 | | |
 |---|---|
-| ![First level, the Dream Meadow](docs/images/level1.jpg) | ![Punk transformation and dream balls](docs/images/punk.jpg) |
+| ![First level, the Dream Meadow, in 3D](docs/images/level1.jpg) | ![The same level in the classic 2D view](docs/images/level1-2d.jpg) |
+| ![Punk transformation and dream balls](docs/images/punk.jpg) | ![Settings: 3D or 2D view, themes and the sisters' colours](docs/images/settings-look.jpg) |
 | ![Two players in the Candy Caverns](docs/images/coop.jpg) | ![Boss fight: the Thorn Witch](docs/images/boss.jpg) |
 | ![Ember Dreams with the water-drop shield](docs/images/lava.jpg) | ![Level cleared: XP, stamina and strength](docs/images/cleared.jpg) |
 | ![The intro film](docs/images/film.jpg) | ![Setup for two players, in Swedish](docs/images/setup-sv.jpg) |
@@ -28,6 +29,9 @@ and it fits straight into
 
 ## Features
 
+- **3D and 2D:** a real-time 3D view (WebGL, three.js) with rigged,
+  detailed characters, bevelled blocks, 3D scenery for every world,
+  shadows, fog and glow, or the classic 2D view. Switch with V at any time.
 - **Two sisters, one or two players.** Play Lova or Maja alone, or both at
   once in co-op on the same screen, with keyboard, two gamepads or touch.
 - **Power-ups:** the fire wheel (punk hair, headbutt bricks apart), bouncing
@@ -99,7 +103,8 @@ JavaScript modules embedded in the binary, with no build step.
 | Throw (as a punk) | X or right Ctrl | E or left Shift |
 | Crouch / drop through | ↓ | S |
 
-P or Esc pauses, M mutes, F toggles full screen, H opens help. Gamepads and
+P or Esc pauses, M mutes, F toggles full screen, V switches between 3D and
+2D, H opens help. Gamepads and
 on-screen touch buttons work too, and every key can be changed in Settings.
 
 ## Documentation
@@ -132,9 +137,11 @@ make screenshots    # regenerate docs/images (needs Node.js and Playwright)
 make help           # all targets
 ```
 
-`/dev/gallery.html` shows every sprite. All graphics are drawn in code and
-all music is composed in code: the repository contains no image or sound
-assets apart from the screenshots.
+`/dev/gallery.html` shows every sprite, `/dev/sisters3d.html` and
+`/dev/gallery3d.html` the 3D models. All graphics and 3D models are built
+in code and all music is composed in code: the repository contains no
+image, model or sound assets apart from the screenshots. The 3D view uses
+[three.js](https://threejs.org/) (MIT), vendored in `web/public/vendor/three`.
 
 ## Licence
 

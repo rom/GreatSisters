@@ -111,6 +111,8 @@ var options = []option{
 		ptr: func(c *Config) any { return &c.Game.DefaultDifficulty }},
 	{Flag: "default-variant", Key: "game.defaultVariant", Usage: "client default variant: " + strings.Join(Variants, "|"),
 		ptr: func(c *Config) any { return &c.Game.DefaultVariant }},
+	{Flag: "default-view", Key: "game.defaultView", Usage: "client default view: " + strings.Join(Views, "|") + " (3d falls back to 2d without WebGL)",
+		ptr: func(c *Config) any { return &c.Game.DefaultView }},
 	{Flag: "demo-idle-seconds", Key: "game.demoIdleSeconds", Usage: "seconds of inactivity on the title screen before the attract-mode demo starts (0 = never)",
 		ptr: func(c *Config) any { return &c.Game.DemoIdleSeconds }},
 	{Flag: "start-level-unlock", Aliases: []string{"unlock-all-levels"}, Key: "game.unlockAllLevels", Usage: "let players start at any level, not only levels they reached",

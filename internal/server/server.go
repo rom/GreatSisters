@@ -259,6 +259,7 @@ type ClientConfig struct {
 	DefaultLanguage   string `json:"defaultLanguage"`
 	DefaultDifficulty string `json:"defaultDifficulty"`
 	DefaultVariant    string `json:"defaultVariant"`
+	DefaultView       string `json:"defaultView"`
 	DemoIdleSeconds   int    `json:"demoIdleSeconds"`
 	LauncherURL       string `json:"launcherUrl"`
 	Version           string `json:"version"`
@@ -270,7 +271,7 @@ func (s *Server) clientConfig(w http.ResponseWriter, _ *http.Request) {
 	g := s.cfg.Game
 	writeJSON(w, http.StatusOK, ClientConfig{
 		DefaultLanguage: g.DefaultLanguage, DefaultDifficulty: g.DefaultDifficulty,
-		DefaultVariant:  g.DefaultVariant,
+		DefaultVariant: g.DefaultVariant, DefaultView: g.DefaultView,
 		DemoIdleSeconds: g.DemoIdleSeconds, LauncherURL: g.LauncherURL,
 		Version: s.version, UnlockAllLevels: g.UnlockAllLevels, MaxScores: s.cfg.Scores.Max,
 	})

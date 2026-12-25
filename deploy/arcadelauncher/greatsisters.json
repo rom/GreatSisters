@@ -2,7 +2,7 @@
   "id": "greatsisters",
   "title": "GreatSisters",
   "tagline": "Two sisters, one dream, a giant diamond",
-  "description": "A side-scrolling platform adventure through a dream world. Lova and Maja must find the giant diamond to wake up at home: run, jump and stomp through 40 levels in eight worlds, with a boss at the end of every world. A fire wheel turns your hair punk so you can headbutt bricks apart, and dream balls, homing shots, clocks, lightning and water drops help you on the way. Two players play together, one sister each. Three variants (Dream journey, Time attack, One life), six difficulties from Super Easy to Insane, and XP, stamina and strength that grow with every level won.",
+  "description": "A side-scrolling platform adventure through a dream world, in real-time 3D or classic 2D. Lova and Maja must find the giant diamond to wake up at home: run, jump and stomp through 40 levels in eight worlds, with a boss at the end of every world. A fire wheel turns your hair punk so you can headbutt bricks apart, and dream balls, homing shots, clocks, lightning and water drops help you on the way. Two players play together, one sister each. Three variants (Dream journey, Time attack, One life), six difficulties from Super Easy to Insane, and XP, stamina and strength that grow with every level won.",
   "genre": "Platformer",
   "released": "2026-12-20",
   "color": "#7a5cff",
@@ -10,6 +10,7 @@
   "players": "1-2",
   "tags": [
     "platformer",
+    "3D/2D",
     "2-player co-op",
     "40 levels",
     "bosses",
@@ -62,6 +63,10 @@
       "action": "Pause"
     },
     {
+      "keys": "V",
+      "action": "Switch between the 3D and 2D view"
+    },
+    {
       "keys": "M",
       "action": "Mute"
     },
@@ -94,11 +99,12 @@
   "translations": {
     "sv": {
       "tagline": "Två systrar, en dröm, en jättediamant",
-      "description": "Ett sidscrollande plattformsäventyr genom en drömvärld. Lova och Maja måste hitta jättediamanten för att vakna upp hemma: spring, hoppa och stampa genom 40 nivåer i åtta världar, med en boss i slutet av varje värld. Ett eldhjul gör håret punkigt så att du kan skalla sönder tegel, och drömbollar, målsökande skott, klockor, blixtar och vattendroppar hjälper dig på vägen. Två spelare spelar tillsammans, en syster var. Tre varianter (Drömresan, Tidsjakt, Ett liv), sex svårighetsgrader från Superlätt till Galen, och XP, uthållighet och styrka som växer för varje vunnen nivå.",
+      "description": "Ett sidscrollande plattformsäventyr genom en drömvärld, i realtids-3D eller klassisk 2D. Lova och Maja måste hitta jättediamanten för att vakna upp hemma: spring, hoppa och stampa genom 40 nivåer i åtta världar, med en boss i slutet av varje värld. Ett eldhjul gör håret punkigt så att du kan skalla sönder tegel, och drömbollar, målsökande skott, klockor, blixtar och vattendroppar hjälper dig på vägen. Två spelare spelar tillsammans, en syster var. Tre varianter (Drömresan, Tidsjakt, Ett liv), sex svårighetsgrader från Superlätt till Galen, och XP, uthållighet och styrka som växer för varje vunnen nivå.",
       "genre": "Plattformsspel",
       "players": "1-2",
       "tags": [
         "plattformsspel",
+        "3D/2D",
         "2 spelare tillsammans",
         "40 nivåer",
         "bossar",
@@ -126,6 +132,10 @@
         {
           "keys": "P / Esc",
           "action": "Paus"
+        },
+        {
+          "keys": "V",
+          "action": "Växla mellan 3D- och 2D-vy"
         },
         {
           "keys": "M",

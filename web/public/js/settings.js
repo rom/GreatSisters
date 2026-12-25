@@ -7,6 +7,7 @@ const PROGRESS = 'greatsisters.progress.v1';
 export const DIFFICULTIES = ['superEasy', 'easy', 'normal', 'hard', 'superHard', 'insane'];
 export const VARIANTS = ['dream', 'timeAttack', 'oneLife'];
 export const THEMES = ['dusk', 'amiga', 'pastel', 'neon', 'contrast'];
+export const VIEWS = ['3d', '2d'];
 export const LANGS = ['en', 'sv'];
 export const ACTIONS = ['left', 'right', 'down', 'jump', 'fire'];
 
@@ -46,6 +47,7 @@ export function defaults() {
     reducedMotion: false,
     showFps: false,
     quality: 'high',
+    view: '3d',
     demoIdle: 30,
     colors: { lova: {}, maja: {} },
     name: '',
@@ -86,6 +88,7 @@ export function applyServerDefaults(cfg) {
   if (cfg.defaultLanguage && !explicitLang && !stored.lang) settings.lang = cfg.defaultLanguage;
   if (cfg.defaultDifficulty && !stored.difficulty) settings.difficulty = cfg.defaultDifficulty;
   if (cfg.defaultVariant && !stored.variant) settings.variant = cfg.defaultVariant;
+  if (VIEWS.includes(cfg.defaultView) && !stored.view) settings.view = cfg.defaultView;
   if (typeof cfg.demoIdleSeconds === 'number') settings.demoIdle = cfg.demoIdleSeconds;
 }
 

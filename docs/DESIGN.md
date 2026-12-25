@@ -14,6 +14,7 @@ to each other, and why they are made the way they are.
   - [Game engine](#game-engine)
   - [Levels](#levels)
   - [Graphics](#graphics)
+  - [The 3D view](#the-3d-view)
   - [Film sequences](#film-sequences)
   - [Music and sound](#music-and-sound)
   - [Input](#input)
@@ -28,14 +29,15 @@ to each other, and why they are made the way they are.
 
 - **Looks and feel.** Detailed, smoothly animated characters, layered
   parallax worlds, particles and film sequences, sharp on a phone and on a
-  4K TV alike.
+  4K TV alike, in real-time 3D or in classic 2D.
 - **One small, safe program.** A single static binary with everything
   embedded, no database, and a server that confines itself on Linux
   (see [SECURITY.md](SECURITY.md)).
 - **No build step.** The front-end is plain ES modules. Edit a file, reload
   the browser.
-- **Original content.** Every picture is drawn in code and every tune is
-  composed in code, so there are no asset files and nothing to license.
+- **Original content.** Every picture and 3D model is built in code and
+  every tune is composed in code, so there are no asset files. The only
+  third-party code is three.js (MIT), vendored for the 3D view.
 
 ## Overview
 
@@ -47,6 +49,7 @@ to each other, and why they are made the way they are.
 │  ├ game.js     engine (physics, AI, HUD) │      │ CSP & security headers)        │
 │  ├ levels.js   40 generated levels       │      │                               │
 │  ├ art/*.js    sisters, creatures, world │ JSON │ /api/config   client defaults │
+│  ├ three3d/*.js 3D view (three.js, WebGL)│      │                               │
 │  ├ cutscenes.js intro and ending films   │◀────▶│ /api/highscores GET + POST    │
 │  ├ audio.js    composer + synthesizer    │      │ /api/health                   │
 │  ├ demo.js     attract-mode pilot        │      │                               │
@@ -57,8 +60,8 @@ to each other, and why they are made the way they are.
 ```
 
 The game runs entirely in the browser. The server delivers the files,
-hands out the configured defaults (language, difficulty, variant, demo idle
-time, launcher URL) and keeps the top-10 tables. Without the server, for
+hands out the configured defaults (language, difficulty, variant, view,
+demo idle time, launcher URL) and keeps the top-10 tables. Without the server, for
 example from `python3 -m http.server` in `web/public`, the game still runs;
 only the shared top 10 is missing.
 
@@ -113,6 +116,10 @@ its level and playing time. See [SECURITY.md](SECURITY.md) for the limits.
 | `art/sisters.js` | Lova and Maja: palettes, poses, animation state, portraits |
 | `art/enemies.js` | ten creatures, eight bosses, all items, the exit gate |
 | `art/world.js` | the eight worlds: colours, auto-tiled tile atlas, bonus blocks, liquids, parallax backgrounds, ambient particles |
+| `three3d/renderer.js` | the 3D view: WebGL renderer, camera, lights, shadows, bloom, entity-to-model sync, particles, the 3D title backdrop |
+| `three3d/world3d.js` | the 3D level: bevelled tiles, liquids, sky dome, fog, lights and the 3D scenery of each world |
+| `three3d/sisters3d.js` | Lova and Maja as rigged 3D models |
+| `three3d/creatures3d.js` | the creatures, bosses, items, enemy shots and the gate in 3D |
 | `cutscenes.js` | the intro and ending films |
 | `audio.js` | the procedural composer, the synthesizer and the sound effects |
 | `demo.js` | the AI pilot that plays the attract-mode demo |
@@ -233,6 +240,69 @@ colours and moods.
 
 `dev/gallery.html` shows every sister pose, creature, boss, item and tile
 set side by side, which is handy while drawing.
+
+### The 3D view
+
+The game can also be drawn in real-time 3D with WebGL, through three.js
+(r188, MIT licence, vendored unmodified under `web/public/vendor/three`;
+the few add-ons used have their `three` import rewritten to a relative
+path, because the page's Content Security Policy allows no import maps).
+3D is the default view; V or **Settings → Look** switches between 3D and
+2D at any time, even in the middle of a level, and `-default-view` sets
+the default for new players. three.js is loaded only when the 3D view is
+used, and a browser without WebGL falls back to 2D.
+
+The 3D view is purely a different way of *drawing*: the engine, physics,
+collisions and level data are the same as in 2D, so both views play
+exactly alike and can be switched freely. `Renderer3D.render(game)` reads
+the game state every frame:
+
+- **Camera.** A perspective camera (30° field of view) looks slightly
+  down on the play plane (z = 0) and shows the same 15 tiles of height as
+  the 2D view, centred on the game's camera. Screen shake moves it.
+- **Level.** `Level3D` turns the tile grid into instanced, bevelled blocks
+  with depth: ground with a rounded grass, frosting or rock cap and grass
+  tufts, stone, dream bricks, glossy bonus blocks that pulse with light,
+  spent blocks, planks, metal spikes, translucent water with moving
+  normals and glowing lava. Blocks hop when bumped, and the tiles are
+  rebuilt when one breaks (`Game.tileVersion`).
+- **Worlds.** Each world has a sky dome with its gradient, exponential
+  fog, its own light colours, and 3D scenery behind the play plane placed
+  from the level's seed: lollipop trees and floating islands, candy canes
+  and gumdrop hills, clock towers with ticking hands and turning gears,
+  pines under the moon, corals and swaying seaweed, cloud castles under a
+  rainbow, volcanoes with glowing lava, nightmare spires with glowing
+  gems. Ambient motes (petals, sprinkles, fireflies, bubbles, embers, …)
+  drift around the camera.
+- **Characters.** The sisters (`sisters3d.js`) are rigged models with
+  physically based materials: skin with sheen, hair with a strand texture
+  and sheen, a lathed dress with its printed pattern and lace frill,
+  glossy shoes, striped socks, eyes with sclera, textured irises and lash
+  lines, eyebrows, blush and freckles, and the expressions of the 2D art.
+  They are driven by the same joint angles (`sisterPose`), spring sway,
+  squash and blinking as the 2D drawings, so they move identically. The
+  braids are bead chains that swing with the spring; the bob sways; the
+  punk crest is a row of flickering flame-coloured spikes; the water drop
+  is an iridescent bubble. Creatures, bosses and items
+  (`creatures3d.js`) follow the same approach.
+- **Light and effects.** A hemisphere light, a sun with shadows that
+  follow the camera, a rim light for bright edges and a soft fill;
+  ACES tone mapping; an UnrealBloom pass that makes emissive things
+  (crystals, dream balls, fire, lava, lightning, the diamond) glow.
+  Particles are GPU point sprites (additive for sparks, normal for smoke);
+  debris is an instanced mesh.
+- **HUD.** The HUD, banners, score pop-ups, P1/P2 labels and screen tints
+  stay 2D: `Game.renderOverlay()` draws them on the transparent 2D canvas
+  above the WebGL canvas, using the 3D camera to place labels.
+- **Pooling.** Every game object is matched to a 3D model from a pool
+  keyed by its kind, so models are reused instead of rebuilt.
+- **Quality.** *Fast* turns off shadows and bloom, renders at a pixel
+  ratio of 1 and places less scenery.
+
+The title screen uses the same machinery for its backdrop: a strip of the
+current world with both sisters and the floating Giant Dream Diamond. The
+films stay 2D. `dev/sisters3d.html` and `dev/gallery3d.html` show the 3D
+models on their own.
 
 ### Film sequences
 

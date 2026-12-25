@@ -15,6 +15,7 @@ the game: press **H** or open **Help** in the title menu.
 - [XP, stamina and strength](#xp-stamina-and-strength)
 - [Two players](#two-players)
 - [Top 10](#top-10)
+- [3D and 2D view](#3d-and-2d-view)
 - [Settings](#settings)
 - [Language](#language)
 - [Demo, films and help](#demo-films-and-help)
@@ -65,6 +66,7 @@ one, and find the diamond.
 |-----|----------|
 | M | mute / unmute |
 | F | full screen |
+| V | switch between the 3D and the 2D view |
 | H or F1 | help |
 | Esc | back / close / pause; skips a film |
 | ↑ ↓ ← → Enter | move through menus (gamepads work too) |
@@ -203,13 +205,28 @@ for you). **Top 10** in the title menu shows the tables, filtered by variant
 and difficulty. The tables are kept on the server, so everyone who plays on
 the same server shares them.
 
+## 3D and 2D view
+
+GreatSisters can be played in real-time **3D** (the default) or in the
+classic **2D** view. Press **V**, click the **3D/2D** button in the top bar,
+or choose **Settings → Look & colours → View**. You can switch at any time,
+even in the middle of a level: both views show the same game, so nothing
+changes but the picture.
+
+The 3D view needs WebGL, which every current browser has. If the browser or
+device does not offer it, the game says so in the settings and uses 2D. On
+slow devices, **Graphics quality: Fast** turns off shadows and the glow
+effect, which makes the 3D view much lighter. The server operator chooses
+the default view for new players (`-default-view`, see
+[CONFIGURATION.md](CONFIGURATION.md)).
+
 ## Settings
 
 | Tab | Settings |
 |-----|----------|
 | General | language, default difficulty and variant, player name, demo idle time, reset progress, reset all settings |
 | Controls | two keys per action for each player (click, then press a key; Esc cancels, Backspace clears), gamepads on/off, on-screen touch buttons (automatic, always, never) |
-| Look & colours | menu theme (Dusk, Amiga, Pastel, Neon, High contrast), colours of each sister (hair, dress, punk crest), retro CRT scanlines, screen shake, reduced motion and flashes, graphics quality, frames per second |
+| Look & colours | view (3D or 2D), menu theme (Dusk, Amiga, Pastel, Neon, High contrast), colours of each sister (hair, dress, punk crest), retro CRT scanlines, screen shake, reduced motion and flashes, graphics quality, frames per second |
 | Sound | music volume, sound effects volume, mute |
 
 Settings are saved in the browser as soon as you change them. The server
@@ -256,8 +273,10 @@ hall of fame.
 | URL | Opens |
 |-----|-------|
 | `/?lang=sv` | the game in Swedish (for this visit) |
+| `/?view=2d`, `/?view=3d` | the 2D or the 3D view (for this visit) |
 | `/?demo` | the demo |
 | `/?film=intro`, `/?film=ending` | a film |
 | `/?level=12` | level 12 straight away; add `&players=2`, `&sister=maja`, `&difficulty=hard` |
 | `/?screen=help`, `/?screen=settings`, `/?screen=highscores`, `/?screen=setup` | a menu screen |
 | `/dev/gallery.html` | every sprite: sisters in all poses, creatures, bosses, items, tiles |
+| `/dev/sisters3d.html`, `/dev/gallery3d.html` | the 3D models of the sisters, the creatures, bosses and items |

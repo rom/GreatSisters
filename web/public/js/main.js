@@ -85,17 +85,21 @@ function show(name, ...children) {
   ui.hidden = !children.length;
   // Menus over a running level dim and blur the scene (and its HUD) behind them.
   ui.classList.toggle('over-game', app.mode === 'game' && name !== 'game');
-  const first = ui.querySelector('[autofocus], .menu button:not([disabled]), button:not([disabled])');
+  const first = ui.querySelector('[autofocus], .menu button:not([disabled])') || ui.querySelector('.panel button:not([disabled])') || ui.querySelector('button:not([disabled])');
   if (first && !('ontouchstart' in window)) first.focus({ preventScroll: true });
   updateTouch();
 }
 
-function langBar() {
-  const bar = el('div', { class: 'langbar', role: 'group', 'aria-label': t('menu.language') });
+/** The language flags; `corner` puts them in the top right corner of the screen. */
+function langBar(corner = false) {
+  const bar = el('div', {
+    class: corner ? 'langbar lang-corner' : 'langbar', role: 'radiogroup', 'aria-label': 'Language · Språk',
+    onmousedown: (e) => e.preventDefault(), // keep the focus where it is
+  });
   for (const L of LANGUAGES) {
     const b = el('button', {
-      class: 'flagbtn' + (settings.lang === L.id ? ' active' : ''), title: L.name, 'aria-label': L.name,
-      'aria-pressed': String(settings.lang === L.id),
+      class: 'flagbtn', type: 'button', role: 'radio', lang: L.id, title: L.name, 'aria-label': L.name,
+      'aria-checked': String(settings.lang === L.id),
       onclick: () => {
         markLangChosen();
         setLang(L.id);
@@ -103,20 +107,62 @@ function langBar() {
         audio.sfx('select');
       },
     });
-    b.append(flag(L.id), el('span', { class: 'flagname', text: L.id.toUpperCase() }));
+    b.append(flag(L.id));
     bar.append(b);
   }
   return bar;
 }
 
+// ---------------------------------------------------------------------------
+// 3D view: three.js is loaded only when the 3D view is used.
+// ---------------------------------------------------------------------------
+
+const view3d = { r: null, loading: false, failed: false, box: '' };
+
+function want3d() {
+  return settings.view === '3d' && !view3d.failed;
+}
+
+function ensure3d() {
+  if (view3d.r || view3d.loading || view3d.failed) return;
+  view3d.loading = true;
+  import('./three3d/renderer.js').then((mod) => {
+    if (!mod.webglAvailable()) throw new Error('WebGL is not available');
+    const r = new mod.Renderer3D();
+    r.setQuality(settings.quality);
+    r.canvas.style.display = 'none';
+    canvas.before(r.canvas);
+    view3d.r = r;
+  }).catch((err) => {
+    console.warn('3D view unavailable, using 2D:', err);
+    view3d.failed = true;
+  }).finally(() => {
+    view3d.loading = false;
+  });
+}
+
+function hide3d() {
+  if (view3d.r && view3d.r.canvas.style.display !== 'none') view3d.r.canvas.style.display = 'none';
+}
+
+function toggleView() {
+  settings.view = settings.view === '3d' ? '2d' : '3d';
+  saveSettings();
+  audio.sfx('select');
+  if (want3d()) ensure3d();
+  for (const b of ui.querySelectorAll('.viewbtn')) b.textContent = settings.view === '3d' ? '3D' : '2D';
+  if (app.screen === 'settings') openSettings();
+}
+
 function topBar(extra = []) {
   return el('div', { class: 'topbar' },
-    langBar(),
+    langBar(true),
     el('div', { class: 'topbar-right' },
       ...extra,
+      el('button', { class: 'iconbtn viewbtn', title: t('view.toggle'), 'aria-label': t('view.toggle'), onclick: () => toggleView(), text: settings.view === '3d' ? '3D' : '2D' }),
       el('button', { class: 'iconbtn', title: t('menu.help'), 'aria-label': t('menu.help'), onclick: () => openHelp(), text: '?' }),
       el('button', { class: 'iconbtn', title: t('menu.settings'), 'aria-label': t('menu.settings'), onclick: () => openSettings(), text: '⚙' }),
-      el('button', { class: 'iconbtn', title: 'Fullscreen', 'aria-label': 'Fullscreen', onclick: toggleFullscreen, text: '⛶' }),
+      el('button', { class: 'iconbtn', title: t('menu.fullscreen'), 'aria-label': t('menu.fullscreen'), onclick: toggleFullscreen, text: '⛶' }),
       el('button', { class: 'iconbtn', title: t('settings.mute'), 'aria-label': t('settings.mute'), onclick: toggleMute, text: settings.muted ? '🔇' : '🔊' }),
     ));
 }
@@ -178,9 +224,9 @@ function titleScreen() {
 
 // ---- setup -------------------------------------------------------------------
 
-function setupScreen(players) {
+function setupScreen(players, keep) {
   pushBack(titleScreen);
-  const choice = { sister: settings.sister, difficulty: settings.difficulty, variant: settings.variant, level: 1 };
+  const choice = keep || { sister: settings.sister, difficulty: settings.difficulty, variant: settings.variant, level: 1 };
   const maxLevel = server.unlockAllLevels ? LEVEL_COUNT : Math.max(1, progress.unlocked);
   const portraitRow = el('div', { class: 'sisters' });
   const drawCards = () => {
@@ -213,7 +259,11 @@ function setupScreen(players) {
     const locked = i > maxLevel;
     levels.push([String(i), `${worldOf(i) + 1}-${((i - 1) % 5) + 1} ${t('level.' + i)}${isBossLevel(i) ? ' ★' : ''}${locked ? ' (' + t('menu.locked') + ')' : ''}`, locked]);
   }
-  const lvlSel = selectOf(levels, '1', (v) => (choice.level = Number(v)));
+  const lvlSel = selectOf(levels, String(choice.level), (v) => (choice.level = Number(v)));
+  app.relang = () => {
+    backStack.pop();
+    setupScreen(players, choice);
+  };
   show('setup',
     topBar(),
     el('div', { class: 'panel wide' },
@@ -326,7 +376,6 @@ function gameEvent(name, data) {
 function levelCleared(sum) {
   const run = app.run;
   run.playMs += sum.time * 1000;
-  const lines = [];
   const xpGain = Math.round(100 + sum.levelScore / 40 + sum.shards * 60);
   const before = run.players.map((p) => xpLevel(p.stats.xp));
   run.players = sum.players.map((p, i) => {
@@ -350,7 +399,7 @@ function levelCleared(sum) {
   saveRun();
   audio.playSong('title', 11);
   const stat = (k, v, plus) => el('div', { class: 'stat' }, el('span', { text: t(k) }), el('b', { text: String(v) }), plus ? el('em', { text: plus }) : null);
-  const cards = run.players.map((p, i) => {
+  const makeCards = () => run.players.map((p, i) => {
     const lv = xpLevel(p.stats.xp);
     const c = el('canvas', { width: 120, height: 120, class: 'mini', 'aria-hidden': 'true' });
     const g2 = c.getContext('2d');
@@ -362,21 +411,27 @@ function levelCleared(sum) {
       stat('clear.strength', p.stats.strength, '+1'),
       stat('hs.score', p.score));
   });
-  if (sum.boss) lines.push(el('p', { class: 'keymsg', text: '🗝 ' + t('clear.key', { n: progress.keys.length }) }));
-  show('clear',
-    el('div', { class: 'panel' },
-      el('h2', { text: t('clear.title', { level: sum.level }) }),
-      ...lines,
-      el('div', { class: 'stats' },
-        stat('clear.score', sum.levelScore),
-        stat('game.timeBonus', sum.timeBonus),
-        stat('clear.gems', sum.gems),
-        stat('clear.shards', `${sum.shards}/${sum.shardTotal}`)),
-      el('div', { class: 'cards' }, ...cards),
-      el('div', { class: 'row' },
-        btn(t('menu.quitToTitle'), titleScreen, { class: 'secondary' }),
-        btn(t('clear.next') + ' → ' + t('level.' + run.level), () => startLevel(), { class: 'primary', autofocus: true })),
-    ));
+  const draw = () => {
+    const lines = [];
+    if (sum.boss) lines.push(el('p', { class: 'keymsg', text: '🗝 ' + t('clear.key', { n: progress.keys.length }) }));
+    show('clear',
+      langBar(true),
+      el('div', { class: 'panel' },
+        el('h2', { text: t('clear.title', { level: sum.level }) }),
+        ...lines,
+        el('div', { class: 'stats' },
+          stat('clear.score', sum.levelScore),
+          stat('game.timeBonus', sum.timeBonus),
+          stat('clear.gems', sum.gems),
+          stat('clear.shards', `${sum.shards}/${sum.shardTotal}`)),
+        el('div', { class: 'cards' }, ...makeCards()),
+        el('div', { class: 'row' },
+          btn(t('menu.quitToTitle'), titleScreen, { class: 'secondary' }),
+          btn(t('clear.next') + ' → ' + t('level.' + run.level), () => startLevel(), { class: 'primary', autofocus: true })),
+      ));
+  };
+  app.relang = draw;
+  draw();
   audio.sfx('xp');
 }
 
@@ -398,10 +453,15 @@ async function finalScreen(won) {
   app.game = null;
   audio.playSong(won ? 'ending' : 'intro', 5);
   const status = el('p', { class: 'hint', role: 'status' });
+  let say = () => ''; // the status line, in the current language
+  const tell = (fn) => {
+    say = fn;
+    status.textContent = fn();
+  };
   const nameIn = el('input', { type: 'text', maxlength: 16, value: settings.name || '', 'aria-label': t('hs.name'), autocomplete: 'nickname', spellcheck: 'false' });
-  const form = el('form', { class: 'nameform', hidden: true },
-    el('label', {}, t('over.enterName'), nameIn),
-    el('button', { type: 'submit', class: 'primary', text: t('over.save') }));
+  const nameLabel = el('span');
+  const saveBtn = el('button', { type: 'submit', class: 'primary' });
+  const form = el('form', { class: 'nameform', hidden: true }, el('label', {}, nameLabel, nameIn), saveBtn);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = nameIn.value.trim();
@@ -414,24 +474,33 @@ async function finalScreen(won) {
         hero: run.players.length > 1 ? 'both' : run.players[0].sister, durationMs: Math.round(run.playMs),
         gems: run.players.reduce((a, p) => a + p.gems, 0),
       });
-      status.textContent = t('over.saved', { rank: res.rank || '?' });
+      tell(() => t('over.saved', { rank: res.rank || '?' }));
       form.hidden = true;
       audio.sfx('oneup');
     } catch (err) {
-      status.textContent = t('over.notSaved', { err: err.message });
+      tell(() => t('over.notSaved', { err: err.key ? t(err.key) : err.message }));
     }
   });
-  show('over',
-    el('div', { class: 'panel' },
-      el('h2', { class: won ? 'won' : '', text: won ? t('won.title') : t('over.title') }),
-      won ? el('p', { text: t('won.text') }) : null,
-      el('p', { class: 'big', text: t('over.score', { score: best }) }),
-      el('p', { text: t('over.reached', { level: run.level }) + ' · ' + t('diff.' + run.difficulty) + ' · ' + t('variant.' + run.variant) }),
-      form, status,
-      el('div', { class: 'row' },
-        btn(t('over.title2'), titleScreen, { class: 'secondary' }),
-        btn(t('over.again'), () => setupScreen(run.players.length), { class: 'primary' })),
-    ));
+  const draw = () => {
+    nameLabel.textContent = t('over.enterName');
+    nameIn.setAttribute('aria-label', t('hs.name'));
+    saveBtn.textContent = t('over.save');
+    status.textContent = say();
+    show('over',
+      langBar(true),
+      el('div', { class: 'panel' },
+        el('h2', { class: won ? 'won' : '', text: won ? t('won.title') : t('over.title') }),
+        won ? el('p', { text: t('won.text') }) : null,
+        el('p', { class: 'big', text: t('over.score', { score: best }) }),
+        el('p', { text: t('over.reached', { level: run.level }) + ' · ' + t('diff.' + run.difficulty) + ' · ' + t('variant.' + run.variant) }),
+        form, status,
+        el('div', { class: 'row' },
+          btn(t('over.title2'), titleScreen, { class: 'secondary' }),
+          btn(t('over.again'), () => setupScreen(run.players.length), { class: 'primary' })),
+      ));
+  };
+  app.relang = draw;
+  draw();
   if (run.continued || best <= 0) return;
   try {
     const list = await getScores(run.variant, run.difficulty);
@@ -441,7 +510,7 @@ async function finalScreen(won) {
       nameIn.focus();
     }
   } catch {
-    status.textContent = t('hs.offline');
+    tell(() => t('hs.offline'));
   }
 }
 
@@ -651,10 +720,18 @@ function openSettings(tab) {
         settings.theme = v;
         save();
       })),
+      el('label', {}, t('settings.view'), selectOf(['3d', '2d'].map((v) => [v, t('view.' + v)]), settings.view, (v) => {
+        settings.view = v;
+        save();
+        if (want3d()) ensure3d();
+        for (const b of ui.querySelectorAll('.viewbtn')) b.textContent = v === '3d' ? '3D' : '2D';
+      })),
+      ...(view3d.failed ? [el('p', { class: 'note', text: t('view.unavailable') })] : []),
       el('label', {}, t('settings.quality'), selectOf(['high', 'low'].map((v) => [v, t('settings.quality.' + v)]), settings.quality, (v) => {
         settings.quality = v;
         save();
         resize();
+        if (view3d.r) view3d.r.setQuality(v);
       })),
       check('crt', t('settings.crt')),
       check('shake', t('settings.shake')),
@@ -857,6 +934,10 @@ onKey((e) => {
     else if (['Enter', 'Space', 'ArrowRight'].includes(e.code)) app.film.next();
     return true;
   }
+  if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !Object.values(settings.keys).some((pk) => Object.values(pk).some((l) => l.includes('KeyV')))) {
+    toggleView();
+    return true;
+  }
   if (app.mode === 'demo') {
     titleScreen();
     return true;
@@ -1021,7 +1102,29 @@ function frame(now) {
       const n = g.players.length;
       g.update(dt, g.players.map((p) => readPlayer(p.id, n)));
     }
-    if (app.game === g) {
+    if (app.game === g && want3d() && view3d.r) {
+      // 3D: WebGL canvas under the game rectangle, HUD on the 2D canvas above.
+      const R3 = view3d.r, d = app.dpr;
+      const box = `${r.x / d}px,${r.y / d}px,${r.w / d}px,${r.h / d}px`;
+      if (view3d.box !== box || R3.canvas.style.display === 'none') {
+        Object.assign(R3.canvas.style, { display: 'block', left: r.x / d + 'px', top: r.y / d + 'px', width: r.w / d + 'px', height: r.h / d + 'px' });
+        view3d.box = box;
+      }
+      R3.render(g, r.w / d, r.h / d, d);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#0a0418';
+      ctx.fillRect(0, 0, app.W, app.H);
+      ctx.clearRect(r.x, r.y, r.w, r.h);
+      const project = (x, y) => R3.project(x, y, r.w, r.h);
+      if (r.x === 0 && r.y === 0) g.renderOverlay(ctx, r.w, r.h, scale, project);
+      else {
+        const off = offscreen(r.w, r.h);
+        g.renderOverlay(off.getContext('2d'), r.w, r.h, scale, project);
+        ctx.drawImage(off, r.x, r.y);
+      }
+    } else if (app.game === g) {
+      if (want3d()) ensure3d();
+      hide3d();
       ctx.fillStyle = '#0a0418';
       ctx.fillRect(0, 0, app.W, app.H);
       ctx.save();
@@ -1045,7 +1148,27 @@ function frame(now) {
       }
       ctx.restore();
     }
+  } else if (want3d() && view3d.r) {
+    // 3D title backdrop behind the menus.
+    app.titleT += dt;
+    updateAnim(titleState.lova, dt, 0, 0, 1);
+    updateAnim(titleState.maja, dt, 0, 0, -1);
+    const R3 = view3d.r, d = app.dpr;
+    const box = `0,0,${app.W / d},${app.H / d}`;
+    if (view3d.box !== box || R3.canvas.style.display === 'none') {
+      Object.assign(R3.canvas.style, { display: 'block', left: '0px', top: '0px', width: app.W / d + 'px', height: app.H / d + 'px' });
+      view3d.box = box;
+    }
+    R3.renderTitle({
+      t: app.titleT, w: app.W / d, h: app.H / d, pr: d, wide: app.W / app.H > 1.2,
+      pals: [sisterPalette('lova', settings.colors.lova), sisterPalette('maja', settings.colors.maja)],
+      states: [titleState.lova, titleState.maja], punk: Math.floor(app.titleT / 6) % 2 === 1,
+    });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, app.W, app.H);
   } else {
+    if (want3d()) ensure3d();
+    hide3d();
     drawTitle(dt);
     if (app.screen === 'title' && settings.demoIdle > 0 && performance.now() - activity() > settings.demoIdle * 1000 && app.titleT > settings.demoIdle) startDemo();
   }
@@ -1101,10 +1224,7 @@ async function boot() {
       backStack.pop();
       openHighscores();
     } else if (s === 'pause') pauseGame(true);
-    else if (s === 'setup') {
-      backStack.pop();
-      setupScreen(1);
-    }
+    else if (s === 'setup' || s === 'clear' || s === 'over') app.relang();
   });
   // Unlock audio on the first gesture and start the title music.
   const unlock = () => {
@@ -1122,8 +1242,11 @@ async function boot() {
     settings.lang = ql;
     setLang(ql);
   }
+  // ?view=3d|2d picks the view for this visit.
+  if (['3d', '2d'].includes(params.get('view'))) settings.view = params.get('view');
+  if (want3d()) ensure3d();
   titleScreen();
-  // Deep links used by docs/screenshots and the tests: ?lang=sv, ?demo, ?level=N, ?screen=help|settings|highscores, ?film=intro
+  // Deep links used by docs/screenshots and the tests: ?lang=sv, ?view=2d, ?demo, ?level=N, ?screen=help|settings|highscores, ?film=intro
   if (params.has('demo')) startDemo();
   else if (params.get('film')) playFilm(params.get('film'), titleScreen);
   else if (params.get('level')) {

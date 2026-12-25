@@ -7,6 +7,7 @@ const PROGRESS = 'greatsisters.progress.v1';
 export const DIFFICULTIES = ['superEasy', 'easy', 'normal', 'hard', 'superHard', 'insane'];
 export const VARIANTS = ['dream', 'timeAttack', 'oneLife'];
 export const THEMES = ['dusk', 'amiga', 'pastel', 'neon', 'contrast'];
+export const VIEWS = ['3d', '2d'];
 export const LANGS = ['en', 'sv'];
 export const ACTIONS = ['left', 'right', 'down', 'jump', 'fire'];
 
@@ -27,9 +28,15 @@ export function defaultKeys() {
   };
 }
 
+/** The first of the browser's languages that the game has, or null. */
+export function browserLang() {
+  const list = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+  return list.map((l) => String(l).toLowerCase().split('-')[0]).find((l) => LANGS.includes(l)) || null;
+}
+
 export function defaults() {
   return {
-    lang: (navigator.language || 'en').toLowerCase().startsWith('sv') ? 'sv' : 'en',
+    lang: browserLang() || 'en',
     difficulty: 'normal',
     variant: 'dream',
     players: 1,
@@ -46,6 +53,7 @@ export function defaults() {
     reducedMotion: false,
     showFps: false,
     quality: 'high',
+    view: '3d',
     demoIdle: 30,
     colors: { lova: {}, maja: {} },
     name: '',
@@ -77,15 +85,17 @@ settings.colors = Object.assign({ lova: {}, maja: {} }, settings.colors || {});
 let explicitLang = !!(load(KEY) && load(KEY).lang);
 
 export function saveSettings() {
-  save(KEY, settings);
+  // A language the player did not pick is not saved: the browser keeps deciding.
+  save(KEY, explicitLang ? settings : { ...settings, lang: undefined });
 }
 
 /** Apply server defaults for values the player never chose. */
 export function applyServerDefaults(cfg) {
   const stored = load(KEY) || {};
-  if (cfg.defaultLanguage && !explicitLang && !stored.lang) settings.lang = cfg.defaultLanguage;
+  if (cfg.defaultLanguage && !explicitLang && !stored.lang && !browserLang()) settings.lang = cfg.defaultLanguage;
   if (cfg.defaultDifficulty && !stored.difficulty) settings.difficulty = cfg.defaultDifficulty;
   if (cfg.defaultVariant && !stored.variant) settings.variant = cfg.defaultVariant;
+  if (VIEWS.includes(cfg.defaultView) && !stored.view) settings.view = cfg.defaultView;
   if (typeof cfg.demoIdleSeconds === 'number') settings.demoIdle = cfg.demoIdleSeconds;
 }
 

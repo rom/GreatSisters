@@ -52,12 +52,13 @@ const wait = (p, ms) => p.waitForTimeout(ms);
 // JPEG keeps the repository small; the art survives quality 86 well.
 const shot = (p, name) => p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 86 });
 
-const browser = await chromium.launch();
+// WebGL for the 3D view: software rendering (SwiftShader) works headless.
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 const page = async (url, opts = {}) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, ...opts });
   const p = await ctx.newPage();
-  p.on('console', (m) => { if (m.type() === 'error') errors.push(`${url}: ${m.text()}`); });
+  p.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && m.text().includes('3D view unavailable'))) errors.push(`${url}: ${m.text()}`); });
   p.on('pageerror', (e) => errors.push(`${url}: pageerror: ${e.message}`));
   await p.goto(base + url);
   return { p, ctx };
@@ -70,97 +71,75 @@ const take = async (name, url, fn, opts) => {
   await ctx.close();
   console.log('  ' + name);
 };
-// Run the level for a while with keys held down.
-const hold = async (p, keys, ms) => {
-  for (const k of keys) await p.keyboard.down(k);
-  await wait(p, ms);
-  for (const k of keys) await p.keyboard.up(k);
-};
-// Make the sisters safe while posing.
-const safe = (p) => p.evaluate(() => {
+// Let the demo pilot play for a while, in game time. Software WebGL in a
+// headless browser draws few frames per second, so the shots advance the
+// game directly instead of waiting in real time.
+const play = (p, secs, setup) => p.evaluate(async ([secs, setup]) => {
+  const { DemoPilot } = await import('/js/demo.js');
   const g = window.__gs.game;
-  for (const q of g.players) { q.inv = 0; q.lives = 9; q.hearts = q.maxHearts; }
-  g.timeLeft = 300;
-});
+  const pilots = g.players.map(() => new DemoPilot());
+  for (let i = 0; i < secs * 60; i++) {
+    for (const q of g.players) { q.lives = 9; if (setup.punk) q.punk = true; if (setup.power) q.power = setup.power; if (setup.shield) q.shield = true; }
+    g.update(1 / 60, g.players.map((q, k) => pilots[k].input(g, q, 1 / 60)));
+  }
+  g.timeLeft = Math.max(g.timeLeft, 200);
+}, [secs, setup || {}]);
 
 // Title screen with the sisters and the language flags.
-await take('title', '?lang=en', (p) => wait(p, 2500));
+await take('title', '?lang=en', (p) => wait(p, 4000));
+
+// The same first level in the classic 2D view, for comparison.
+await take('level1-2d', '?lang=en&level=1&view=2d', async (p) => {
+  await play(p, 4.2);
+  await wait(p, 600);
+});
 
 // Sister / difficulty / variant setup, in Swedish.
 await take('setup-sv', '?lang=sv&screen=setup&players=2');
 
-// First level: the Lullaby Meadows.
+// First level: the Dream Meadow, in 3D.
 await take('level1', '?lang=en&level=1', async (p) => {
-  await safe(p);
-  await hold(p, ['ArrowRight'], 900);
-  await p.keyboard.down('ArrowRight');
-  await p.keyboard.down('Space');
-  await wait(p, 330);
-  await p.keyboard.up('Space');
-  await p.keyboard.up('ArrowRight');
+  await play(p, 4.2);
+  await wait(p, 1200);
 });
 
-// Punk transformation and dream balls in the Clockwork Towers.
+// Punk transformation and dream balls in the Clockwork Castle.
 await take('punk', '?lang=en&level=12', async (p) => {
-  await safe(p);
-  await hold(p, ['ArrowRight'], 700);
-  await p.evaluate(() => {
-    const g = window.__gs.game;
-    const q = g.players[0];
-    g.collect(q, { kind: 'dreamball', x: q.x, y: q.y - 30 });
-  });
-  await wait(p, 1800);
+  await play(p, 3.5, { punk: true, power: 1 });
   await p.keyboard.press('KeyX');
-  await wait(p, 250);
+  await play(p, 0.15);
   await p.keyboard.press('KeyX');
-  await wait(p, 200);
+  await wait(p, 1200);
 });
 
-// Two players in the Candy Caves.
+// Two players in the Candy Caverns.
 await take('coop', '?lang=en&level=7&players=2', async (p) => {
-  await safe(p);
-  await p.keyboard.down('ArrowRight');
-  await wait(p, 600);
-  await p.keyboard.down('KeyD');
-  await wait(p, 900);
-  await p.keyboard.down('ArrowUp');
-  await wait(p, 300);
-  await p.keyboard.up('ArrowUp');
-  await wait(p, 150);
-  await p.keyboard.up('ArrowRight');
-  await p.keyboard.up('KeyD');
+  await play(p, 4.5);
+  await wait(p, 1200);
 });
 
 // Boss: the Thorn Witch of the Moonwood.
 await take('boss', '?lang=en&level=20', async (p) => {
   await p.evaluate(() => {
     const g = window.__gs.game;
-    const q = g.players[0];
-    q.x = (g.L.boss.arenaX + 4) * 32;
-    q.punk = true;
-    q.power = 2;
+    g.players[0].x = (g.L.boss.arenaX + 3) * 32;
   });
-  await safe(p);
-  await hold(p, ['ArrowRight'], 1200);
-  await p.keyboard.press('KeyX');
-  await wait(p, 900);
-  await p.keyboard.press('KeyX');
-  await wait(p, 400);
+  await play(p, 5.5, { punk: true, power: 2 });
+  await wait(p, 1200);
 });
 
-// The lava world with the water-drop shield.
+// The Ember Dreams with the water-drop shield.
 await take('lava', '?lang=en&level=33', async (p) => {
-  await safe(p);
-  await p.evaluate(() => { const q = window.__gs.game.players[0]; q.shield = true; q.punk = true; });
-  await hold(p, ['ArrowRight'], 2200);
+  await play(p, 4.5, { shield: true, punk: true });
+  await wait(p, 1200);
 });
 
 // Level cleared: XP, stamina and strength.
 await take('cleared', '?lang=en&level=4', async (p) => {
-  await safe(p);
-  await hold(p, ['ArrowRight'], 1200);
+  await play(p, 3);
   await p.evaluate(() => { const g = window.__gs.game; g.reachGate(g.players[0]); });
-  await wait(p, 4800);
+  await play(p, 3.2);
+  await wait(p, 1500);
 });
 
 // The intro film.
@@ -197,12 +176,19 @@ await take('top10', '?lang=en', async (p) => {
 
 // Phone, portrait, with the touch controls.
 await take('phone', '?lang=en&level=2', async (p) => {
-  await safe(p);
+  await play(p, 3.5);
   await wait(p, 1500);
 }, { ...devices['iPhone 13'] });
 
 // The attract-mode demo.
-await take('demo', '?lang=en&demo', (p) => wait(p, 6000));
+await take('demo', '?lang=en&demo', async (p) => {
+  await wait(p, 1500);
+  await play(p, 5);
+  await wait(p, 1200);
+});
+
+// Settings: the 3D/2D view and look.
+await take('settings-look', '?lang=en&screen=settings&tab=look');
 
 // Cover for the arcade launcher catalog (960×600): the title scene without the menu.
 {

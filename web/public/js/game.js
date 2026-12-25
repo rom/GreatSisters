@@ -121,7 +121,10 @@ export class Game {
   }
 
   setTile(cx, cy, c) {
-    if (cy >= 0 && cy < ROWS && cx >= 0 && cx < this.cols) this.grid[cy][cx] = c;
+    if (cy >= 0 && cy < ROWS && cx >= 0 && cx < this.cols && this.grid[cy][cx] !== c) {
+      this.grid[cy][cx] = c;
+      this.tileVersion = (this.tileVersion || 0) + 1; // the 3D view rebuilds its tiles
+    }
   }
 
   solidFor(ch, e) {
@@ -1550,6 +1553,58 @@ export class Game {
       ctx.fillRect(0, 0, W, H);
     }
     if (!opts.noHud) this.drawHud(ctx, W, H, scale);
+    this.drawBanner(ctx, W, H, scale);
+  }
+
+  /**
+   * The 2D layer over the 3D view: screen tints, score pop-ups and player
+   * labels (placed with project(x, y) → [px, py] in canvas pixels, or null
+   * when off screen), the HUD and the banners. The canvas is transparent.
+   */
+  renderOverlay(ctx, W, H, scale, project) {
+    const t = this.time;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (const p of this.particles) {
+      if (p.type !== 'text') continue;
+      const s = project(p.x, p.y);
+      if (!s) continue;
+      const a = clamp(p.life / (p.max || 1), 0, 1);
+      ctx.font = `bold ${Math.round(13 * scale)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3 * scale;
+      ctx.strokeStyle = rgba('#2b1533', a);
+      ctx.strokeText(p.text, s[0], s[1]);
+      ctx.fillStyle = rgba('#fff6c0', a);
+      ctx.fillText(p.text, s[0], s[1]);
+    }
+    if (this.players.length > 1) {
+      for (const p of this.players) {
+        if (p.out || p.dead) continue;
+        const s = project(p.x, p.y - 74 - (p.punk ? 16 : 0));
+        if (!s) continue;
+        ctx.font = `bold ${Math.round(10 * scale)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3 * scale;
+        ctx.strokeStyle = 'rgba(20,8,40,0.7)';
+        ctx.strokeText(p.idx ? 'P2' : 'P1', s[0], s[1]);
+        ctx.fillStyle = p.idx ? '#7dd8ff' : '#ff8ac0';
+        ctx.fillText(p.idx ? 'P2' : 'P1', s[0], s[1]);
+      }
+    }
+    if (this.freezeT > 0) {
+      ctx.fillStyle = `rgba(150,220,255,${0.1 + 0.04 * Math.sin(t * 6)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (this.flash > 0 && !settings.reducedMotion) {
+      ctx.fillStyle = `rgba(255,255,240,${this.flash * 0.6})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (this.state === 'gameover') {
+      ctx.fillStyle = `rgba(10,0,20,${Math.min(0.6, this.stateT * 0.4)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    this.drawHud(ctx, W, H, scale);
     this.drawBanner(ctx, W, H, scale);
   }
 

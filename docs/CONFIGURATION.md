@@ -106,9 +106,10 @@ Served by `GET /api/config`. Players can change these in the game.
 
 | Flag | Environment variable | Key | Default | Description |
 |------|----------------------|-----|---------|-------------|
-| `-default-language` | `GREATSISTERS_DEFAULT_LANGUAGE` | `game.defaultLanguage` | `en` | `en` or `sv`. |
+| `-default-language` | `GREATSISTERS_DEFAULT_LANGUAGE` | `game.defaultLanguage` | `en` | `en` or `sv`, for browsers that prefer neither. |
 | `-default-difficulty` | `GREATSISTERS_DEFAULT_DIFFICULTY` | `game.defaultDifficulty` | `normal` | `superEasy`, `easy`, `normal`, `hard`, `superHard` or `insane`. |
 | `-default-variant` | `GREATSISTERS_DEFAULT_VARIANT` | `game.defaultVariant` | `dream` | `dream` (the full journey), `timeAttack` or `oneLife`. |
+| `-default-view` | `GREATSISTERS_DEFAULT_VIEW` | `game.defaultView` | `3d` | `3d` (WebGL; browsers without WebGL fall back to 2D) or `2d`. Players can switch with V or in Settings. |
 | `-demo-idle-seconds` | `GREATSISTERS_DEMO_IDLE_SECONDS` | `game.demoIdleSeconds` | `30` | Seconds without input on the title screen before the attract-mode demo starts, 0–3600. `0` = never. |
 | `-start-level-unlock` (alias `-unlock-all-levels`) | `GREATSISTERS_START_LEVEL_UNLOCK` | `game.unlockAllLevels` | `false` | Let players start at any level, not only levels they have reached. |
 | `-launcher-url` (alias `-base-url`) | `GREATSISTERS_LAUNCHER_URL` | `game.launcherUrl` | (empty) | Where "Quit" leads when the game is not inside the arcade launcher frame: an absolute `http(s)://` URL or a path starting with `/`. |

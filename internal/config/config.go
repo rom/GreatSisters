@@ -37,6 +37,7 @@ var (
 	Languages    = []string{"en", "sv"}
 	Difficulties = []string{"superEasy", "easy", "normal", "hard", "superHard", "insane"}
 	Variants     = []string{"dream", "timeAttack", "oneLife"}
+	Views        = []string{"3d", "2d"}
 	LogLevels    = []string{"debug", "info", "warn", "error"}
 	LogFormats   = []string{"text", "json"}
 	// SeccompActions: what happens on a system call outside the allow list.
@@ -97,6 +98,7 @@ type Game struct {
 	DefaultLanguage   string `yaml:"defaultLanguage"`
 	DefaultDifficulty string `yaml:"defaultDifficulty"`
 	DefaultVariant    string `yaml:"defaultVariant"`
+	DefaultView       string `yaml:"defaultView"`
 	DemoIdleSeconds   int    `yaml:"demoIdleSeconds"`
 	UnlockAllLevels   bool   `yaml:"unlockAllLevels"`
 	LauncherURL       string `yaml:"launcherUrl"`
@@ -141,6 +143,7 @@ func Defaults() Config {
 			DefaultLanguage:   "en",
 			DefaultDifficulty: "normal",
 			DefaultVariant:    "dream",
+			DefaultView:       "3d",
 			DemoIdleSeconds:   30,
 		},
 		Scores:    Scores{Max: 10, RatePerMinute: 6, RateBurst: 3},
@@ -347,6 +350,7 @@ func (c *Config) Validate() error {
 	oneOf("game.defaultLanguage", c.Game.DefaultLanguage, Languages)
 	oneOf("game.defaultDifficulty", c.Game.DefaultDifficulty, Difficulties)
 	oneOf("game.defaultVariant", c.Game.DefaultVariant, Variants)
+	oneOf("game.defaultView", c.Game.DefaultView, Views)
 	if c.Game.DemoIdleSeconds < 0 || c.Game.DemoIdleSeconds > 3600 {
 		bad("game.demoIdleSeconds", "%d is out of range (0-3600, 0 disables the demo)", c.Game.DemoIdleSeconds)
 	}

@@ -132,6 +132,7 @@ func TestValidationErrors(t *testing.T) {
 		"game.defaultLanguage":    {"-default-language", "de"},
 		"game.defaultDifficulty":  {"-default-difficulty", "medium"},
 		"game.defaultVariant":     {"-default-variant", "pong"},
+		"game.defaultView":        {"-default-view", "4d"},
 		"game.demoIdleSeconds":    {"-demo-idle-seconds", "-1"},
 		"game.launcherUrl":        {"-launcher-url", "javascript:alert(1)"},
 		"scores.max":              {"-max-scores", "0"},
